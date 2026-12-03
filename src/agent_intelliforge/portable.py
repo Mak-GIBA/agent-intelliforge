@@ -24,6 +24,9 @@ def native_command(argv: list[str], *, windows: bool | None = None) -> list[str]
     path = Path(executable)
     if path.suffix.lower() not in ('.cmd', '.bat'):
         return [str(path), *argv[1:]]
+    if path.stem.lower() == 'claude':
+        binary = path.parent / 'node_modules/@anthropic-ai/claude-code/bin/claude.exe'
+        if binary.is_file(): return [str(binary), *argv[1:]]
     entries = {'codex': '@openai/codex/bin/codex.js',
                'claude': '@anthropic-ai/claude-code/cli.js'}
     entry = entries.get(path.stem.lower())

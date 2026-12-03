@@ -264,7 +264,8 @@ def diagnose(kit, agent, state, legacy=False):
         return result
     try:
         verify(home / 'bundle', owner(kit['id'], agent)); config = settings(home)
-        result.update(installed=True, version=config.get('version'), method=config.get('method'))
+        result.update(installed=True, version=config.get('version'), method=config.get('method'),
+                      runtime_ready=True, mcp_authentication='not_tested')
         missing = []
         for key in ('python', 'binary', 'specify'):
             if config.get(key) and not Path(config[key]).is_file(): missing.append(key)
@@ -272,6 +273,18 @@ def diagnose(kit, agent, state, legacy=False):
             helper = load(home / 'bundle/recall_runtime.py', '_workgraph_doctor')
             result['recall_runtime'] = helper.probe(config.get('python', sys.executable))
             if not result['recall_runtime']['yaml']: missing.append('recall PyYAML runtime')
+            if config.get('registration') == 'host':
+                from .native_setup import memory_version
+                memory = load(home / 'bundle/workgraph_recall.py', '_native_memory_settings')
+                host_home = Path(os.environ.get('CODEX_HOME', Path.home()/'.codex')) if agent=='codex' else Path(os.environ.get('CLAUDE_CONFIG_DIR',Path.home()/'.claude'))
+                service = memory.Recall(host_home);service.root=Path(config['policy'])
+                result['memory_project'] = service.memory_settings().get('primaryProject')
+                if not result['memory_project']: missing.append('memory project; select an existing project with setup --memory-project')
+                try:
+                    memory_version(json.loads((Path(config['policy']) / 'config.json').read_text(encoding='utf-8')).get('recallCli'))
+                    result['mcp_runtime_ready'] = True
+                except (ForgeError, OSError, ValueError):
+                    result['mcp_runtime_ready'] = False; missing.append('Basic Memory MCP runtime')
         if config.get('writing_runtime'):
             helper=load(home/'bundle/assets/kotonoha/scripts/writing_runtime.py','_kotonoha_health')
             result['writing_runtime']=helper.diagnose(Path(config['writing_runtime']))
@@ -286,6 +299,15 @@ def diagnose(kit, agent, state, legacy=False):
                 identity = kit['id']+'@agent-intelliforge'
                 result['plugin_registered'] = identity in plugins.installed(agent)
                 if not result['plugin_registered']: missing.append('plugin registration')
+        if config.get('registration') == 'host':
+            from . import __version__
+            result.update(runtime_package_version=config.get('package_version'), cli_package_version=__version__)
+            if config.get('package_version') != __version__ or config.get('version') != kit['version']:
+                missing.append('runtime version differs; rerun setup after updating the CLI and Plugin')
+            elif result.get('plugin_registered'):
+                version = plugins.installed_versions(agent).get(kit['id']+'@agent-intelliforge')
+                result['plugin_version'] = version or 'not_reported'
+                if version and version != config['version']: missing.append('Plugin version differs; update Plugin and rerun setup')
         if kit['id'] in ('ux-stack', 'design-research'):
             result['model_execution'] = 'not performed by doctor'
             if agent == 'claude':
@@ -293,6 +315,7 @@ def diagnose(kit, agent, state, legacy=False):
                 result['capabilities'] = capabilities()
                 if not result['capabilities']['ready']: missing.append('claude role protocol')
             elif not shutil.which('codex'): missing.append('codex CLI')
+        result['runtime_ready'] = not any(item not in ('host plugin manager', 'plugin registration') for item in missing)
         result['missing'] = missing
         result['exit_code'] = int(bool(missing))
     except (ForgeError, OSError, ValueError) as error:
@@ -321,7 +344,9 @@ def portable_action(root, kits, plan, args, state):
 
 def _portable_action(root, kits, plan, args, state):
     catalog = {kit['id']: kit for kit in kits}; results = []
+    runtime_only = args.action == 'setup'
     def operation_action(item):
+        if runtime_only: return 'update' if (state/item['agent']/item['kit']/'settings.json').exists() else 'install'
         # The first replacement of two legacy Plugins has no new registration to update.
         if (item['kit']=='repository-director' and args.action=='update'
                 and getattr(args,'migrate_legacy',False)
@@ -333,14 +358,19 @@ def _portable_action(root, kits, plan, args, state):
         kit = catalog[item['kit']]; home = state / item['agent'] / item['kit']
         if item['method'] == 'legacy': continue
         if (home / 'bundle').exists(): verify(home / 'bundle', owner(item['kit'], item['agent']))
-        settings(home)
-        if args.action in ('install', 'update'):
+        current = settings(home)
+        if runtime_only and current and current.get('registration') != 'host':
+            raise ForgeError('Existing installation is preserved; a separate explicit migration is required')
+        if not runtime_only and current.get('registration') == 'host' and args.action in ('install', 'update', 'uninstall'):
+            raise ForgeError('Host-managed Plugin: use its official manager and setup for runtime updates')
+        if args.action in ('install', 'update', 'setup'):
             files(root / 'tools/intelliforge/resources/runtime' / item['kit'])
             if item['method'] == 'plugin':
                 plugins.conflict_skills(kit, item['agent'], args.skills_dir)
-                plugins.preflight(kit, item['agent'], operation_action(item), state)
-                destination = state / item['agent'] / 'marketplace'
-                if destination.exists(): verify(destination, owner('marketplace', item['agent']))
+                if not runtime_only:
+                    plugins.preflight(kit, item['agent'], operation_action(item), state)
+                    destination = state / item['agent'] / 'marketplace'
+                    if destination.exists(): verify(destination, owner('marketplace', item['agent']))
             else:
                 destination = args.skills_dir or Path.home() / '.agents/skills'
                 for name in (set(skill_roots(root, kit, item['agent'])) | ({'yomiyasu','paragraph-writing','japanese-direct-writing'} if kit['id']=='kotonoha' else set())):
@@ -393,8 +423,23 @@ def _portable_action(root, kits, plan, args, state):
             old_config = (home / 'settings.json').read_bytes() if (home / 'settings.json').exists() else None
             try:
                 config.update(owner=owner(kit['id'], agent), version=kit['version'], method=item['method'], installed=True)
+                if runtime_only:
+                    from . import __version__
+                    config.update(registration='host', package_version=__version__)
+                if kit['id'] == 'workgraph':
+                    from .native_setup import prepare_memory
+                    prepare_memory(home, config)
                 if getattr(args, 'mode', None): config['mode'] = args.mode
                 prepare_dependencies(kit, agent, home, bundle, config, state)
+                if kit['id'] == 'workgraph':
+                    policy = Path(config['policy']) / 'config.json'
+                    policy_config = json.loads(policy.read_text(encoding='utf-8'))
+                    policy_config['recallCli'] = config['core_cli']
+                    if runtime_only:
+                        policy_config['host'] = agent
+                        if getattr(args, 'memory_project', None):
+                            policy_config.setdefault('basicMemory', {})['primaryProject'] = args.memory_project
+                    atomic_write(policy, (json.dumps(policy_config, ensure_ascii=False) + '\n').encode())
                 if kit['id'] == 'kotonoha' and (args.action == 'update' or not (home / 'upstream').exists()):
                     upstream_backup = upstream_update(bundle, home, agent); upstream_changed = True
                 if item['method'] == 'native':
@@ -418,7 +463,7 @@ def _portable_action(root, kits, plan, args, state):
                         skill_backups.append((target, replace_tree(target, owner(name, agent), data)))
                         config['skills'].append(str(target))
                 atomic_write(home / 'settings.json', (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode())
-                if item['method'] == 'plugin':
+                if item['method'] == 'plugin' and not runtime_only:
                     market_target, market_backup = marketplace(root, kit, agent, state, config.get('mode', 'auto'))
                     plugins.manage(market_target, kit, agent, 'update' if action == 'update' else 'install', state, args.skills_dir)
                 for index,(target,saved) in enumerate(skill_backups):
@@ -448,7 +493,7 @@ def _portable_action(root, kits, plan, args, state):
                 else: atomic_write(home / 'settings.json', old_config)
                 raise
             results.append({'kit': kit['id'], 'agent': agent, 'version': kit['version'], 'method': item['method'], 'runtime': str(home)})
-            if kit['id']=='ux-stack' and agent=='codex':
+            if kit['id']=='ux-stack' and agent=='codex' and not runtime_only:
                 from .ux_port import design_action
                 external=design_action(home,bundle,config,args.action,getattr(args,'visual_tools',[]))
                 results[-1]['design_mcp']=external
@@ -535,7 +580,10 @@ def hook_run(agent, arguments, state):
         return settings_value, policy_text
     module.runtime = runtime
     module.RECALL_SOURCE = home / 'bundle/workgraph_recall.py'
-    codex_dir = Path(os.environ.get('CODEX_HOME', Path.home()/'.codex'))
+    if agent == 'claude' and settings(home).get('registration') == 'host':
+        codex_dir = Path(os.environ.get('CLAUDE_CONFIG_DIR', Path.home()/'.claude'))
+    else:
+        codex_dir = Path(os.environ.get('CODEX_HOME', Path.home()/'.codex'))
     import shlex
     module.RECALL_COMMAND = shlex.join(['intelliforge','kit-run','workgraph','--agent',agent,
                                        '--tool','workgraph_recall.py','--',

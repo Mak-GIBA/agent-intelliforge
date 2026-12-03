@@ -1,12 +1,12 @@
 {
   "mcpServers": {
     "basic-memory": {
-      "command": "uvx",
+      "command": "intelliforge",
       "args": [
-        "--from",
-        "basic-memory",
-        "basic-memory",
-        "mcp"
+        "mcp",
+        "workgraph",
+        "--agent",
+        "claude"
       ]
     }
   }

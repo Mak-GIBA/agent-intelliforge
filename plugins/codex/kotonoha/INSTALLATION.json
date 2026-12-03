@@ -73,7 +73,7 @@
     "tools/kotonoha"
   ],
   "compatibility": "One self-contained kotonoha with conditional detailed references; owned legacy migration and CLI aliases retained.",
-  "package_version": "0.2.0",
+  "package_version": "0.3.0",
   "version_kind": "local kit version; upstream versions are resolved and recorded separately",
   "aliases": [],
   "definition": "tools/kotonoha/kit.json",

@@ -39,6 +39,8 @@ Workgraphは、試行でつまずいた点と検証済みの対処法、ユー�
 
 ## はじめる
 
+Windowsネイティブ・macOS・Linuxでは、[Codex／Claudeの標準コマンドによる導入](docs/native-install.md)を使えます。`intelliforge setup`で選択した依存を準備し、GitHubのMarketplaceからPluginを追加します。既存環境は明示的な移行まで現在の導入方式を維持します。
+
 標準の一括導入はLinux / WSL2向けです。Codex CLIを用意し、[前提条件と設定の変更範囲](docs/installation.md#前提条件)を確認してください。
 個別キットのOS・Python・Node.jsの対応範囲は、それぞれの導入ガイドに記載しています。
 
