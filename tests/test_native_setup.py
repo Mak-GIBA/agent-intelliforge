@@ -161,7 +161,7 @@ class NativeSetupTests(unittest.TestCase):
 
 class MemoryPreparationTests(unittest.TestCase):
     def test_claude_memory_settings_need_no_codex_configuration(self):
-        source = ROOT/'tools/basic-memory-workgraph/workgraph_recall.py'
+        source = ROOT/'tools/intelliforge/resources/runtime/workgraph/workgraph_recall.py'
         helper = runtime.load(source, '_native_memory_project_test')
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);host=root/'claude';work=root/'work';work.mkdir()

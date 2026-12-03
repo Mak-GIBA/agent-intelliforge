@@ -100,6 +100,10 @@ def terminate(process: subprocess.Popen | None) -> None:
                 os.killpg(process.pid, sig)
             except ProcessLookupError:
                 break
+            except PermissionError:
+                # Darwin can return EPERM for a group containing only zombies.
+                if sys.platform != 'darwin' or process.poll() is None: raise
+                break
             if sig == signal.SIGTERM:
                 time.sleep(0.05)
     if process.poll() is None:

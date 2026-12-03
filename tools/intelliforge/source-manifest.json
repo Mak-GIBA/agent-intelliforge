@@ -699,7 +699,7 @@
     "src/agent_intelliforge/office_port.py": "855f820c249a4d638a5a9cbe2f8e06175e0ef0cbe82c39a4b0a0290684e84c6d",
     "src/agent_intelliforge/ownership.py": "32d08e58ee6bda8ac42d83527f4a1d3a0b909512758d6769433f48557eb15c33",
     "src/agent_intelliforge/plugins.py": "400d892c45ed9637016b8153427c57d0f82648cc56e9f787d1b316263b947589",
-    "src/agent_intelliforge/portable.py": "bbe0ea99ab70763f9dfedc5d11d61f8e7465392fcd58bedda9912bcb94da6a67",
+    "src/agent_intelliforge/portable.py": "a8100d90c0839e788708fcdea0a81a5531fd62a2d76056fede4d829deab6cb8b",
     "src/agent_intelliforge/provider.py": "913d79395ffc6ee5f7c030e7a0f96250b44852fe17f7077312e836d24f0fde13",
     "src/agent_intelliforge/runtime.py": "1bb5cca858e4ca868a808725bb970831749df5f4652c827150b09d738ea61202",
     "src/agent_intelliforge/runtime_ports.py": "bfb551b626c30e80e707b3e5a14cb3cf62f6cd5a99c32554499cd6bc3d496be5",
