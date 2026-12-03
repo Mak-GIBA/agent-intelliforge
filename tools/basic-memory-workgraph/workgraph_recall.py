@@ -231,9 +231,13 @@ class Recall:
         if mode!='implementation' or self.config().get('mode','smart')=='off':
             raise ValueError('Implementation mode and enabled automatic mode required; no task state written')
     def memory_settings(self):
-        settings=object_file(self.codex/'basic-memory.json').get('basicMemory',{})
+        host_settings=self.codex/'basic-memory.json'
+        settings=object_file(host_settings).get('basicMemory',{}) if host_settings.exists() else {}
+        policy=object_file(self.root/'config.json')
+        settings={**settings,**policy.get('basicMemory',{})}
+        host_directory='.claude' if policy.get('host')=='claude' else '.codex'
         for directory in (self.workdir,*self.workdir.parents):
-            path=directory/'.codex/basic-memory.json'
+            path=directory/host_directory/'basic-memory.json'
             if path.is_file():
                 settings={**settings,**object_file(safe_path(path)).get('basicMemory',{})};break
             if (directory/'.git').exists():break

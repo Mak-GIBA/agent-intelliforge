@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
       GIT_CONFIG_COUNT: '1'
@@ -15,6 +15,9 @@ jobs:
       GIT_CONFIG_VALUE_0: 'true'
     steps:
       - uses: actions/checkout@v4
+      - name: Use the runner temporary directory on every OS
+        shell: pwsh
+        run: '"TMPDIR=$env:RUNNER_TEMP" >> $env:GITHUB_ENV'
       - uses: astral-sh/setup-uv@v6
       - run: uv python install 3.11
       - name: Archived research stays outside the tracked tree
@@ -58,3 +61,26 @@ jobs:
         run: uv run --no-project --python 3.11 python -B tools/intelliforge/build.py --assembled-source "${RUNNER_TEMP}/research-assembly/sources" --check
       - run: python3 tools/kotonoha/build_installer.py --check
       - run: bash -n install_all.sh && bash -n install_kotonoha.sh
+  native-hosts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      INTELLIFORGE_NATIVE_HOST_TESTS: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global @openai/codex@0.173.0 @anthropic-ai/claude-code@2.1.335
+      - name: Use the runner temporary directory on every OS
+        shell: pwsh
+        run: '"TMPDIR=$env:RUNNER_TEMP" >> $env:GITHUB_ENV'
+      - run: uv run --no-project --python 3.12 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_native_setup.py -v
+      - run: uv run --no-project --python 3.12 python -B -m unittest discover -s tests -p test_native_hosts.py -v

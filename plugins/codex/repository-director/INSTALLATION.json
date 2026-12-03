@@ -71,7 +71,7 @@
     "tools/repository-director"
   ],
   "compatibility": "Old kit IDs/commands retired; explicit hash-verified legacy migration preserves project documents.",
-  "package_version": "0.2.0",
+  "package_version": "0.3.0",
   "version_kind": "local kit version",
   "definition": "tools/repository-director/kit.json",
   "agent": "codex"

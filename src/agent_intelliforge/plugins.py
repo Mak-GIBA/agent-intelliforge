@@ -24,6 +24,18 @@ def installed(agent):
     return {item.get('id', item.get('pluginId', item.get('name'))) for item in value}
 
 
+def installed_versions(agent):
+    """Versions explicitly reported by the host; absence is not a version check."""
+    value = json.loads(checked([agent, 'plugin', 'list', '--json']))
+    if isinstance(value, dict):
+        value = value.get('installed', value)
+        if isinstance(value, dict):
+            value = [dict(row, id=key) for key, row in value.items() if isinstance(row, dict)]
+    if not isinstance(value, list): raise ForgeError('Unsupported host plugin version protocol')
+    return {row.get('pluginId') or row.get('id') or row.get('name'): row.get('version')
+            for row in value if isinstance(row, dict) and row.get('installed', True)}
+
+
 def preflight(kit, agent, action, state):
     if not kit['plugin']['enabled']: return
     if not shutil.which('intelliforge'):
