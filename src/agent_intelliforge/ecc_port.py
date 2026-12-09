@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -12,6 +13,18 @@ from .catalog import ForgeError
 from .ownership import replace_tree, verify
 
 
+def latest_release():
+    request = urllib.request.Request('https://api.github.com/repos/affaan-m/ECC/releases/latest',
+        headers={'Accept':'application/vnd.github+json','User-Agent':'agent-intelliforge'})
+    token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    if token:
+        # This header is only sent to the fixed GitHub API endpoint. urllib must
+        # not forward it if the server redirects to another location.
+        request.add_unredirected_header('Authorization','Bearer '+token)
+    with urllib.request.urlopen(request,timeout=30) as stream:
+        return json.load(stream)
+
+
 def prepare(home, agent):
     from .runtime import checked, files, owner
     destination = home / 'upstream'
@@ -19,8 +32,7 @@ def prepare(home, agent):
         verify(destination, owner('ecc-upstream', agent)); return
     if not shutil.which('git'): raise ForgeError('The ECC source reader requires Git.')
     # Resolve a released version, then clone that tag. No branch-tip guess.
-    with urllib.request.urlopen('https://api.github.com/repos/affaan-m/ECC/releases/latest', timeout=30) as stream:
-        release = json.load(stream)
+    release = latest_release()
     tag = release.get('tag_name')
     if release.get('draft') or release.get('prerelease') or not isinstance(tag, str) or tag.startswith('-'):
         raise ForgeError('No supported stable ECC release found')

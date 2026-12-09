@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
 from pathlib import Path
 import sys
@@ -22,10 +23,9 @@ def prepare(bundle, home):
     installer = load(bundle / 'install.py', '_intelliforge_office_installer')
     versions = json.loads((bundle / 'versions.json').read_text(encoding='utf-8'))
     directory = dependency_directory(home, 'office')
-    environment = directory / 'venv'; venv.EnvBuilder(with_pip=True).create(environment)
+    environment = directory / 'venv'; venv.EnvBuilder(with_pip=True, symlinks=os.name != 'nt').create(environment)
     python = python_in(environment)
     checked([str(python), '-m', 'pip', 'install', '--disable-pip-version-check', *versions['python_requirements']], timeout=1200)
-    import os
     if os.name == 'nt':
         machine = platform.machine().lower()
         key = 'win-arm64' if machine in ('arm64', 'aarch64') else 'win-x64' if machine in ('amd64', 'x86_64') else None

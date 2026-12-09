@@ -356,6 +356,18 @@ class ProcessTests(unittest.TestCase):
         value=portable.capture([sys.executable,'-c','import subprocess,sys,time;subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"]);time.sleep(60)'],cwd=None,env=None,timeout=.2)
         self.assertTrue(value['timed_out'])
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX process group behavior')
+    def test_termination_accepts_eperm_after_child_exit(self):
+        process = SimpleNamespace(pid=12345, poll=lambda: 0)
+        with patch.object(portable.sys, 'platform', 'darwin'), patch.object(portable.os, 'killpg', side_effect=PermissionError('exited process group')):
+            portable.terminate(process)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX process group behavior')
+    def test_termination_preserves_eperm_for_running_child(self):
+        process = SimpleNamespace(pid=12345, poll=lambda: None)
+        with patch.object(portable.sys, 'platform', 'darwin'), patch.object(portable.os, 'killpg', side_effect=PermissionError('running process group')):
+            with self.assertRaises(PermissionError): portable.terminate(process)
+
     def test_structured_claude_failure_is_not_success(self):
         for text in ('{"is_error":true,"structured_output":{}}','{"result":"not structured"}','[]'):
             with self.assertRaises(ForgeError): provider.structured_output(text)

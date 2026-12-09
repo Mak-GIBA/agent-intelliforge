@@ -2,6 +2,8 @@
 
 **English** | [日本語](../cross-platform.md)
 
+New installations can use [one-command preparation and registration](native-install.md): with Git available, missing runtimes are prepared privately and Plugins/MCP are registered through official host managers. The shared-CLI installation route below remains available for existing installations.
+
 [README](../../README.md) · [Existing bulk path](installation.md) · [Validation (Japanese)](../cross-platform-validation.md)
 
 `intelliforge` selects an installation path by OS/host, defaulting to Codex. Existing Linux / WSL2 installers remain; native Windows and Claude Code use Plugins. Claude is experimental and uses its own CLI/authentication without requiring Codex.

@@ -118,7 +118,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for action in ("list", "inspect", "install", "update", "doctor", "uninstall", "locate"):
+    for action in ("list", "inspect", "install", "update", "doctor", "uninstall", "locate", "setup"):
         command = commands.add_parser(action)
         command.add_argument("--only", action="append", help="kit IDs, comma-separated; repeatable")
         command.add_argument("--agent", choices=("codex", "claude", "both"), default="codex")
@@ -126,7 +126,7 @@ def main(argv=None) -> int:
         command.add_argument("--json", action="store_true")
         command.add_argument("--state-dir", type=Path)
         command.add_argument("--skills-dir", type=Path, help="portable native Skill destination override")
-        if action in ("install", "update", "uninstall"):
+        if action in ("install", "update", "uninstall", "setup"):
             mode = command.add_mutually_exclusive_group()
             mode.add_argument("--apply", action="store_true")
             mode.add_argument("--dry-run", action="store_true")
@@ -134,6 +134,15 @@ def main(argv=None) -> int:
             command.add_argument("--mode", choices=("auto", "explicit"))
             command.add_argument('--migrate-legacy',action='store_true',help='Explicitly retire owned github-pm/speckit entries when installing repository-director')
         if action in ('install','update'):command.add_argument('--visual-tools',help='Opt-in UX design Remote MCP: whimsical,figma (Codex only)')
+        if action == 'setup': command.add_argument('--memory-project', help='Existing Basic Memory project; stored only in the prepared Workgraph runtime')
+        if action == 'install':
+            command.add_argument('--host-managed',action='store_true',help='Prepare missing user-local tools and register through the official Git marketplace')
+            command.add_argument('--all',action='store_true',help='Select all seven Plugins with --host-managed')
+            command.add_argument('--with-mcp',action='append',default=[],help='Opt-in MCP: office,figma,whimsical')
+            command.add_argument('--memory-project',help='Reuse a registered project, or create it with --memory-dir')
+            command.add_argument('--memory-dir',type=Path,help='New local memory project directory')
+            command.add_argument('--marketplace-ref',help='Exact build commit; normally inferred from the Git installation')
+            command.add_argument('--no-modify-path',action='store_true',help='Use prepared launchers without changing persistent user PATH')
         if action=='doctor':command.add_argument('--check-design-mcp',action='store_true',help='Diagnose optional UX design MCP without external writes')
         if action == "locate":
             command.add_argument("--upstream", action="store_true")
@@ -143,6 +152,10 @@ def main(argv=None) -> int:
     run.add_argument('--tool')
     hook = commands.add_parser("hook")
     hook.add_argument("--agent", choices=("codex", "claude"), default="codex")
+    mcp = commands.add_parser('mcp', help='Run a prepared local MCP server using stdio')
+    mcp.add_argument('server', choices=('workgraph', 'office'))
+    mcp.add_argument('--agent', choices=('codex', 'claude'), default='codex')
+    mcp.add_argument('--state-dir', type=Path)
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw[:1] in (['kit-run'], ['hook']):
         boundary = raw.index('--') if '--' in raw else len(raw)
@@ -157,8 +170,31 @@ def main(argv=None) -> int:
             return kit_run(args.kit, args.agent, args.args, state_root())
         if args.action == "hook":
             return hook_run(args.agent, args.args, state_root())
+        if args.action == 'mcp':
+            from .native_setup import mcp_run
+            return mcp_run(args.server, args.agent, (args.state_dir or state_root()).absolute())
         root = distribution_root(); catalog = definitions(root)
         kits = selection(args.only, catalog); state = (args.state_dir or state_root()).absolute()
+        if args.action=='install' and args.host_managed:
+            from .host_install import install
+            return install(root,catalog,args,state)
+        if args.action=='install' and (args.all or args.with_mcp or args.memory_project is not None or args.memory_dir is not None or args.marketplace_ref or args.no_modify_path):
+            raise ForgeError('New bulk installation flags require --host-managed')
+        if args.action == 'setup':
+            from .native_setup import setup_plan
+            if not args.only: raise ForgeError('setup requires an explicit --only kit selection')
+            if args.skills_dir or args.upstream_only or args.mode or args.migrate_legacy:
+                raise ForgeError('setup prepares runtime only; migration and Skill placement flags are not supported')
+            if args.memory_project is not None and (not args.memory_project.strip() or 'workgraph' not in [kit['id'] for kit in kits]):
+                raise ForgeError('--memory-project requires a nonempty project and --only workgraph selection')
+            plan = setup_plan(kits, args.agent, state)
+            if args.memory_project:
+                for operation in plan['operations']:
+                    if operation['kit']=='workgraph': operation['memory_project']=args.memory_project
+            if not args.apply:
+                show_plan(plan, args.json); return 0
+            from .runtime import portable_action
+            return portable_action(root, kits, plan, args, state)
         if args.action == "list":
             if args.json:
                 print(json.dumps(kits, ensure_ascii=False, indent=2))

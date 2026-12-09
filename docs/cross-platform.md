@@ -2,6 +2,8 @@
 
 [English](en/cross-platform.md) | **日本語**
 
+新規導入では[1コマンドで準備から登録まで行う導入方式](native-install.md)も選べます。Gitを前提に不足するランタイムをユーザー専用領域へ準備し、PluginとMCPはホストの標準機能で登録します。以下は従来の共有CLI経由の導入方式です。
+
 [README](../README.ja.md) · [従来の一括導入](installation.md) · [検証結果](cross-platform-validation.md)
 
 共通CLIの`intelliforge`は、選んだOSとホストに合う導入経路を使います。既定の対象はCodexです。Linux / WSL2の既存インストーラーを維持し、ネイティブWindowsとClaude CodeにはPlugin方式を用意しています。
