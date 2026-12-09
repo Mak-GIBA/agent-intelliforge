@@ -135,6 +135,14 @@ def main(argv=None) -> int:
             command.add_argument('--migrate-legacy',action='store_true',help='Explicitly retire owned github-pm/speckit entries when installing repository-director')
         if action in ('install','update'):command.add_argument('--visual-tools',help='Opt-in UX design Remote MCP: whimsical,figma (Codex only)')
         if action == 'setup': command.add_argument('--memory-project', help='Existing Basic Memory project; stored only in the prepared Workgraph runtime')
+        if action == 'install':
+            command.add_argument('--host-managed',action='store_true',help='Prepare missing user-local tools and register through the official Git marketplace')
+            command.add_argument('--all',action='store_true',help='Select all seven Plugins with --host-managed')
+            command.add_argument('--with-mcp',action='append',default=[],help='Opt-in MCP: office,figma,whimsical')
+            command.add_argument('--memory-project',help='Reuse a registered project, or create it with --memory-dir')
+            command.add_argument('--memory-dir',type=Path,help='New local memory project directory')
+            command.add_argument('--marketplace-ref',help='Exact build commit; normally inferred from the Git installation')
+            command.add_argument('--no-modify-path',action='store_true',help='Use prepared launchers without changing persistent user PATH')
         if action=='doctor':command.add_argument('--check-design-mcp',action='store_true',help='Diagnose optional UX design MCP without external writes')
         if action == "locate":
             command.add_argument("--upstream", action="store_true")
@@ -167,6 +175,11 @@ def main(argv=None) -> int:
             return mcp_run(args.server, args.agent, (args.state_dir or state_root()).absolute())
         root = distribution_root(); catalog = definitions(root)
         kits = selection(args.only, catalog); state = (args.state_dir or state_root()).absolute()
+        if args.action=='install' and args.host_managed:
+            from .host_install import install
+            return install(root,catalog,args,state)
+        if args.action=='install' and (args.all or args.with_mcp or args.memory_project is not None or args.memory_dir is not None or args.marketplace_ref or args.no_modify_path):
+            raise ForgeError('New bulk installation flags require --host-managed')
         if args.action == 'setup':
             from .native_setup import setup_plan
             if not args.only: raise ForgeError('setup requires an explicit --only kit selection')

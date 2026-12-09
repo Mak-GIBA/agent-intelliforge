@@ -28,6 +28,8 @@ jobs:
         run: uv run --no-project --python 3.11 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_intelliforge.py -v
       - name: Kit identity migration contracts
         run: uv run --no-project --python 3.11 python -B -m unittest discover -s tests -p test_kotonoha_migration.py -v
+      - name: One-command host installation contracts
+        run: uv run --no-project --python 3.11 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_host_install.py -v
       - name: Kotonoha offline runtime contracts
         run: uv run --no-project --python 3.11 python -B -m unittest discover -s tools/kotonoha/tests -p test_kotonoha.py -v
       - name: Standalone kotonoha preview (Windows)
@@ -60,15 +62,17 @@ jobs:
       - name: Generated plugin and runtime consistency
         run: uv run --no-project --python 3.11 python -B tools/intelliforge/build.py --assembled-source "${RUNNER_TEMP}/research-assembly/sources" --check
       - run: python3 tools/kotonoha/build_installer.py --check
-      - run: bash -n install_all.sh && bash -n install_kotonoha.sh
+      - run: bash -n install_all.sh && bash -n install_kotonoha.sh && sh -n install_native.sh
   native-hosts:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     env:
       INTELLIFORGE_NATIVE_HOST_TESTS: '1'
+      INTELLIFORGE_FULL_INSTALL_TESTS: '1'
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.longpaths
       GIT_CONFIG_VALUE_0: 'true'
@@ -84,3 +88,30 @@ jobs:
         run: '"TMPDIR=$env:RUNNER_TEMP" >> $env:GITHUB_ENV'
       - run: uv run --no-project --python 3.12 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_native_setup.py -v
       - run: uv run --no-project --python 3.12 python -B -m unittest discover -s tests -p test_native_hosts.py -v
+      - name: Both hosts and missing Node/host CLIs (isolated user profiles)
+        run: uv run --no-project --python 3.12 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_host_install_e2e.py -v
+      - name: Initial seed with only Git and OS utilities visible
+        env:
+          INTELLIFORGE_SEED_TESTS: '1'
+          INTELLIFORGE_BOOTSTRAP_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: uv run --no-project --python 3.12 python -B -m unittest discover -s tests -p test_native_seed.py -v
+  linux-seed:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:22.04', 'debian:12-slim']
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: ${{ matrix.image }}
+    env:
+      INTELLIFORGE_BOOTSTRAP_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Prepare test image prerequisites (not performed by the installer)
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git curl ca-certificates
+          useradd --create-home --shell /bin/bash seed-user
+      - uses: actions/checkout@v4
+      - name: Run Git-only bootstrap without root privileges
+        run: |
+          runuser -u seed-user -- env HOME=/home/seed-user SHELL=/bin/bash INTELLIFORGE_STATE_DIR=/home/seed-user/runtime INTELLIFORGE_BOOTSTRAP_REF="$INTELLIFORGE_BOOTSTRAP_REF" sh "$GITHUB_WORKSPACE/install_native.sh" --agent both --only repository-director --apply --no-modify-path --json

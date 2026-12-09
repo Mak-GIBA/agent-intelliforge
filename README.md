@@ -28,7 +28,7 @@ Workgraph helps carry useful knowledge into later tasks. Codex reviews obstacles
 
 ## Get started
 
-For native Windows, macOS, or Linux, use [standard Codex/Claude Plugin commands](docs/en/native-install.md): prepare selected dependencies with `intelliforge setup`, then add Plugins from the GitHub marketplace. Existing installations keep their current route until an explicit migration.
+For Windows, macOS, and Ubuntu/Debian, use the [one-command installation](docs/en/native-install.md). With Git available, it prepares missing runtimes and registers seven Plugins through Codex/Claude host managers. The guide includes OS-specific launch commands and supported versions. Existing installations retain their current route until an explicit migration.
 
 The standard bulk installer targets Linux / WSL2. Install the Codex CLI and check the [requirements and configuration changes](docs/en/installation.md#requirements). Individual guides describe each kit's OS, Python, and Node.js requirements.
 

@@ -2,7 +2,7 @@
 
 **English** | [日本語](../cross-platform.md)
 
-New installations can use [native host Plugin commands](native-install.md): prepare runtimes with `setup`, then manage Plugins and MCP through the host. The shared-CLI installation route below remains available for existing installations.
+New installations can use [one-command preparation and registration](native-install.md): with Git available, missing runtimes are prepared privately and Plugins/MCP are registered through official host managers. The shared-CLI installation route below remains available for existing installations.
 
 [README](../../README.md) · [Existing bulk path](installation.md) · [Validation (Japanese)](../cross-platform-validation.md)
 

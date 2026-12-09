@@ -80,6 +80,9 @@ def npm_command(*args):
     if not node or not npm:
         raise ForgeError('Install the official Node.js runtime first; npm is required by this selected kit.')
     if os.name == 'nt':
+        from .bootstrap_runtime import managed_command
+        prepared = managed_command(npm)
+        if prepared: return [*prepared, *args]
         cli = Path(npm).parent / 'node_modules/npm/bin/npm-cli.js'
         if not cli.is_file(): raise ForgeError('Cannot locate npm-cli.js next to Node.js; batch shims are not executed.')
         return [node, str(cli), *args]

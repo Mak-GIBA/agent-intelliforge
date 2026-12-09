@@ -24,7 +24,8 @@ def git_marketplace(home, agent, env):
     source=home/'publisher';source.mkdir()
     for folder in ('.agents', '.claude-plugin'):
         shutil.copytree(ROOT/folder, source/folder)
-    shutil.copytree(ROOT/'plugins'/agent, source/'plugins'/agent)
+    agents = ['codex','claude'] if agent=='both' else [agent]
+    for selected in agents: shutil.copytree(ROOT/'plugins'/selected, source/'plugins'/selected)
     def git(*args):
         result=subprocess.run(['git','-c','user.name=Fixture','-c','user.email=fixture@localhost',
             '-c','commit.gpgsign=false',*args],cwd=source,env=env,capture_output=True,text=True,timeout=90)
@@ -58,12 +59,13 @@ def git_marketplace(home, agent, env):
     server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     def update():
-        plugin=source/'plugins'/agent/'repository-director'
-        manifest=plugin/('plugin.json' if agent=='codex' else '.claude-plugin/plugin.json')
-        value=json.loads(manifest.read_text(encoding='utf-8'));value['version']='9.9.9'
-        manifest.write_text(json.dumps(value),encoding='utf-8')
-        skill=plugin/'skills/repository-director/SKILL.md'
-        skill.write_text(skill.read_text(encoding='utf-8')+'\nFixture publisher update.\n',encoding='utf-8')
+        for selected in agents:
+            plugin=source/'plugins'/selected/'repository-director'
+            manifest=plugin/('plugin.json' if selected=='codex' else '.claude-plugin/plugin.json')
+            value=json.loads(manifest.read_text(encoding='utf-8'));value['version']='9.9.9'
+            manifest.write_text(json.dumps(value),encoding='utf-8')
+            skill=plugin/'skills/repository-director/SKILL.md'
+            skill.write_text(skill.read_text(encoding='utf-8')+'\nFixture publisher update.\n',encoding='utf-8')
         git('add','.');git('commit','-m','updated fixture');git('push',str(bare),'main')
         git('--git-dir',str(bare),'update-server-info')
     try:yield f'http://127.0.0.1:{server.server_port}/marketplace.git',update

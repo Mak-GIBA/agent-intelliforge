@@ -163,7 +163,8 @@ def bundle_for(kit: dict, assembled: Path) -> dict[str, bytes]:
 
 
 def build_outputs(assembled: Path) -> dict[str, bytes]:
-    catalog = definitions(ROOT); output = {}; exports = {"codex": [], "claude": []}
+    from bootstrap_scripts import render
+    catalog = definitions(ROOT); output = render(ROOT); exports = {"codex": [], "claude": []}
     for kit in catalog.values():
         bundle = bundle_for(kit, assembled)
         for name, data in bundle.items(): output[f"resources/runtime/{kit['id']}/{name}"] = data
