@@ -168,8 +168,11 @@ def _prepare(directory):
         target = directory/('node-'+versions['node'])
         if target.exists():verify(target)
         else:fetch(spec['node'],target)
-        node = str(next(target.rglob('node.exe' if os.name == 'nt' else 'node')))
+        node = str(next(path for path in target.rglob('node.exe' if os.name == 'nt' else 'node') if path.is_file()))
         data['archives'].append(target.name)
+    # A user-local launcher can be a script rather than a symlink. Ask Node for
+    # its native executable before locating the npm distributed alongside it.
+    node = checked([node,'-p','process.execPath'])
     data['node'] = str(Path(node).resolve());data['npm'] = npm_path(node)
     lock = (HERE/'lint-runtime/package-lock.json').read_bytes()
     lock_hash = hashlib.sha256(lock).hexdigest()

@@ -252,7 +252,7 @@ class UserRuntimeTests(unittest.TestCase):
             self.assertEqual(first,profile.read_text())
             self.assertIn('# existing user settings',first)
             self.assertEqual(first.count(user_path.BEGIN),1)
-            checked=subprocess.run(['sh','-c',first+'\nprintf "%s" "$PATH"'],capture_output=True,text=True,check=True)
+            checked=subprocess.run(['/bin/sh','-c',first+'\nprintf "%s" "$PATH"'],capture_output=True,text=True,check=True)
             self.assertIn(str(directory),checked.stdout)
 
     def test_foreign_bootstrap_directory_is_not_adopted(self):

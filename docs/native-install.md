@@ -88,7 +88,7 @@ intelliforge install --host-managed --agent both --all --with-mcp office,figma,w
 
 Office MCPにはOfficeの選択も必要です。登録にはホストの標準CLIを使い、Codexの外部MCPだけは、認証を開始しない公式app-server設定APIを使います。既存の同名MCPの内容が違う場合や無効化されている場合は保持して停止します。
 
-インストール処理はログインやOAuth認証を開始しません。登録後にホストへログインします。Codexは`codex login`、Claudeは`claude auth login`を使います。外部MCPの認証はCodexの`codex mcp login figma`・`codex mcp login whimsical-remote`、Claudeの会話内の`/mcp`から行います。ホストで新しい会話を開き、Skillの検出、フックの信頼確認、MCPの接続を確認してください。
+インストール処理はログインやOAuth認証を開始しません。登録後にホストへログインします。Codexは`codex login`、Claudeは`claude auth login`を使います。外部MCPの認証は、Codexでは`codex mcp login figma`と`codex mcp login whimsical-remote`を使います。Claudeでは会話内の`/mcp`から認証します。ホストで新しい会話を開き、Skillの検出、フックの信頼確認、MCPの接続を確認してください。
 
 結果の`installation_complete`は準備と登録の完了です。`runtime_ready`はランタイム、`plugin_registered`はPlugin登録の検査結果です。`authentication: not_tested`と`model_tool_use: not_tested`は、認証とモデルからの実利用を確認していないことを示します。実サービスの確認は読み取り操作から始めます。
 

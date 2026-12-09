@@ -109,7 +109,7 @@ try {
     $env:PYTHONDONTWRITEBYTECODE = '1'
     & $uvbin python install 3.12
     if ($LASTEXITCODE -ne 0) { throw 'Python provisioning failed' }
-    $python = (& $uvbin python find --managed-python 3.12).Trim()
+    $python = (& $uvbin python find 3.12).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Python lookup failed' }
     & $uvbin tool install --python $python --reinstall "git+https://github.com/Mak-GIBA/agent-intelliforge.git@$ref"
     if ($LASTEXITCODE -ne 0) { throw 'CLI installation failed' }

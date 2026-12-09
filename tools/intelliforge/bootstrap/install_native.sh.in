@@ -125,7 +125,7 @@ export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
 PATH=$(dirname "$uvbin"):$PATH
 export PATH
 "$uvbin" python install 3.12 >&2
-python=$("$uvbin" python find --managed-python 3.12)
+python=$("$uvbin" python find 3.12)
 # Never overwrite a global tool installation: uv uses only this owned tool directory.
 "$uvbin" tool install --python "$python" --reinstall "git+https://github.com/Mak-GIBA/agent-intelliforge.git@$ref" >&2
 export INTELLIFORGE_STATE_DIR="$state"
