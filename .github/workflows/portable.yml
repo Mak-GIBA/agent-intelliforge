@@ -89,6 +89,8 @@ jobs:
       - run: uv run --no-project --python 3.12 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_native_setup.py -v
       - run: uv run --no-project --python 3.12 python -B -m unittest discover -s tests -p test_native_hosts.py -v
       - name: Both hosts and missing Node/host CLIs (isolated user profiles)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: uv run --no-project --python 3.12 --with "PyYAML>=6,<7" python -B -m unittest discover -s tests -p test_host_install_e2e.py -v
       - name: Initial seed with only Git and OS utilities visible
         env:

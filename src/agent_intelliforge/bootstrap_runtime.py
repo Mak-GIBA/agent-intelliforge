@@ -110,10 +110,11 @@ def write_launchers(directory, commands):
 def managed_command(path):
     """Resolve our Windows launchers without cmd.exe or argument re-parsing."""
     path = Path(path)
-    if path.stem not in COMMANDS or not (path.parent/LAUNCHERS).is_file(): return None
+    name = path.stem.casefold()
+    if name not in COMMANDS or not (path.parent/LAUNCHERS).is_file(): return None
     value = read_launchers(path.parent)
-    if path.name not in value['files']: return None
-    command = value['commands'].get(path.stem)
+    if path.name.casefold() not in {key.casefold() for key in value['files']}: return None
+    command = value['commands'].get(name)
     if not isinstance(command, list) or not command or not Path(command[0]).is_absolute():
         raise ForgeError('Invalid prepared launcher command')
     return command

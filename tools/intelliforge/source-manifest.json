@@ -689,11 +689,11 @@
   "schema_version": 1,
   "sources": {
     "src/agent_intelliforge/__init__.py": "a3b5dff4bb7d265891aed79c2b90f630bee72176d52b95541c8a37afd24da33d",
-    "src/agent_intelliforge/bootstrap_runtime.py": "c782cc5df2518e11587351b6417eec2fa7ad0d9e5f3813b10f653c1a93b3fc04",
+    "src/agent_intelliforge/bootstrap_runtime.py": "6dd7ab903ada0cbc50307a5ff9cadf0a42c0ef045bd631d5e294b072a25041bb",
     "src/agent_intelliforge/catalog.py": "6b0e9431bd792a47c9e85b8b03c04ed5f16084246083b874a87c237c3d8b77a8",
     "src/agent_intelliforge/cli.py": "5c09ec24d35ffb856d597140b08ccbcfb4386b57925f798b777ebe8232043c30",
     "src/agent_intelliforge/director_migration.py": "b7896a6840dcdbb4cb54cebe84859fb051dac2b81e2b718e5433fbd26e8f8743",
-    "src/agent_intelliforge/ecc_port.py": "6f0136dc763ca5627a5f7c29b3778dffad9e7338959b6531c3dce977895e4038",
+    "src/agent_intelliforge/ecc_port.py": "0bf9e0835e2efd819960bac4cedc8890986faf30faea3f8576c517aaff1c646a",
     "src/agent_intelliforge/fcntl_compat.py": "a94a41c99a8b939da6fee9011360f14c7ac4f60dbbe70ac5ff39da9333a3c407",
     "src/agent_intelliforge/host_install.py": "c9c6b9d6efa96e96eafdfed44de02ff6bea23d5adbc7823bb95229bf3f4565ad",
     "src/agent_intelliforge/isolation.py": "3f6423b43628a1be65f313fe43c48badbd3a5613dda732c19ba35fdb5425fce9",

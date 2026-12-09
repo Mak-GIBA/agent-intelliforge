@@ -187,6 +187,17 @@ class HostRegistrationTests(unittest.TestCase):
 
 
 class UserRuntimeTests(unittest.TestCase):
+    def test_release_metadata_credential_is_not_forwarded_on_redirect(self):
+        from agent_intelliforge import ecc_port
+        import urllib.request
+        with patch.dict(os.environ,{'GH_TOKEN':'fixture-not-a-secret'}),patch.object(ecc_port.urllib.request,'urlopen') as request:
+            request.return_value.__enter__.return_value=io.BytesIO(b'{"tag_name":"v1.0.0"}')
+            self.assertEqual(ecc_port.latest_release()['tag_name'],'v1.0.0')
+        original=request.call_args.args[0]
+        self.assertEqual(original.full_url,'https://api.github.com/repos/affaan-m/ECC/releases/latest')
+        redirected=urllib.request.HTTPRedirectHandler().redirect_request(original,None,302,'moved',{},'https://example.invalid/elsewhere')
+        self.assertIsNone(redirected.get_header('Authorization'))
+
     def test_supported_platforms_and_minimum_versions(self):
         for system,machine,release in [('Linux','x86_64',{'ID':'ubuntu','VERSION_ID':'24.04'}),('Linux','x86_64',{'ID':'debian','VERSION_ID':'12'}),('Darwin','arm64',{})]:
             with patch.object(bootstrap_runtime.platform,'system',return_value=system), patch.object(bootstrap_runtime.platform,'machine',return_value=machine), patch.object(bootstrap_runtime.platform,'freedesktop_os_release',return_value=release), patch.object(bootstrap_runtime.platform,'mac_ver',return_value=('13.0','','')):
@@ -241,6 +252,8 @@ class UserRuntimeTests(unittest.TestCase):
             registry={'owner':bootstrap_runtime.OWNER,'commands':{'codex':[sys.executable,'fixture.py']},'files':{'codex.cmd':hashlib.sha256(body).hexdigest()}}
             (directory/bootstrap_runtime.LAUNCHERS).write_text(json.dumps(registry))
             with patch('shutil.which',return_value=str(path)):
+                self.assertEqual(native_command(['codex','literal & argument'],windows=True),[sys.executable,'fixture.py','literal & argument'])
+            with patch('shutil.which',return_value=str(directory/'CODEX.CMD')):
                 self.assertEqual(native_command(['codex','literal & argument'],windows=True),[sys.executable,'fixture.py','literal & argument'])
 
     def test_user_path_block_is_repeatable_and_keeps_other_profile_contents(self):
