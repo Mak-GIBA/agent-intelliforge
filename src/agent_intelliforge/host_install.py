@@ -260,8 +260,12 @@ def install(root, catalog, args, state):
     rows = [dict(kit=row['kit'],agent=row['agent'],runtime='not_attempted',registration='not_attempted') for row in plan['operations']]
     report = {'results':rows,'optional_mcp':[],'authentication':'not_tested','model_tool_use':'not_tested','source_ref':reference}
     previous_path = os.environ.get('PATH',''); previous_state = os.environ.get('INTELLIFORGE_STATE_DIR')
+    previous_utf8 = os.environ.get('PYTHONUTF8')
     previous_agent = os.environ.pop('INTELLIFORGE_AGENT',None)
     try:
+        # Prepared Python CLIs must emit the UTF-8 decoded by the orchestrator,
+        # including when launched from a Windows legacy code-page terminal.
+        os.environ['PYTHONUTF8'] = '1'
         print('Preparing user-local runtimes and host CLIs...',file=sys.stderr,flush=True)
         bin_directory = bootstrap_runtime.prepare(root,state,agents)
         os.environ['PATH'] = str(bin_directory) + os.pathsep + previous_path
@@ -318,5 +322,7 @@ def install(root, catalog, args, state):
         else: os.environ['INTELLIFORGE_STATE_DIR'] = previous_state
         if previous_agent is not None: os.environ['INTELLIFORGE_AGENT'] = previous_agent
         else: os.environ.pop('INTELLIFORGE_AGENT',None)
+        if previous_utf8 is None: os.environ.pop('PYTHONUTF8',None)
+        else: os.environ['PYTHONUTF8'] = previous_utf8
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return int(not report['installation_complete'])

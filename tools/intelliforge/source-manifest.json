@@ -695,7 +695,7 @@
     "src/agent_intelliforge/director_migration.py": "b7896a6840dcdbb4cb54cebe84859fb051dac2b81e2b718e5433fbd26e8f8743",
     "src/agent_intelliforge/ecc_port.py": "0bf9e0835e2efd819960bac4cedc8890986faf30faea3f8576c517aaff1c646a",
     "src/agent_intelliforge/fcntl_compat.py": "a94a41c99a8b939da6fee9011360f14c7ac4f60dbbe70ac5ff39da9333a3c407",
-    "src/agent_intelliforge/host_install.py": "9a93f609c0ea536d45db248bbc981fc60ef3e73cea968d5fef51c44171e370cb",
+    "src/agent_intelliforge/host_install.py": "268855792902b0c6ea83b9cc7ee8bf2675996b9df97d8c9aa290ac4577aea2db",
     "src/agent_intelliforge/isolation.py": "3f6423b43628a1be65f313fe43c48badbd3a5613dda732c19ba35fdb5425fce9",
     "src/agent_intelliforge/kotonoha_migration.py": "607e9dcef8351cac03d8a1f3d0ff7105b52dcea6deebbf8fc86ffefea9386511",
     "src/agent_intelliforge/mxc-runner.mjs": "9026870c313c2be525c0c6f57b448e1926f0547c7d070c2641cfa31249d4bc4c",

@@ -84,7 +84,9 @@ class HostInstallCLITests(unittest.TestCase):
 
     def test_all_runtime_preparation_precedes_registration_and_reports_auth_separately(self):
         seen=[];present=set()
-        def prepare(*arguments): seen.append(('prepare',arguments[1]['id']))
+        def prepare(*arguments):
+            self.assertEqual(os.environ.get('PYTHONUTF8'),'1')
+            seen.append(('prepare',arguments[1]['id']))
         def register(command, **kwargs):
             seen.append(('register',command[-1]));present.add(command[-1]);return ''
         with self.fixture_flow(), patch.object(host_install,'prepare_runtime',side_effect=prepare), patch.object(host_install.plugins,'checked',side_effect=register), patch.object(host_install.plugins,'installed',side_effect=lambda agent:present), patch.object(host_install.runtime,'diagnose',return_value={'exit_code':0}):
