@@ -231,12 +231,14 @@ def check_os_runtime(kit, agent, state):
     if kit['id'] == 'ux-stack':
         config = runtime.settings(state/agent/'ux-stack')
         directory = Path(config['browser'])
-        source = 'process.stdout.write(require("playwright").chromium.executablePath())'
+        source = ('const {chromium}=require("playwright"); '
+                  '(async()=>{const browser=await chromium.launch({headless:true}); '
+                  'console.log(browser.version()); await browser.close()})()'
+                  '.catch(error=>{console.error(error.message);process.exitCode=1})')
         env = {**os.environ,'PLAYWRIGHT_BROWSERS_PATH':str(directory/'browsers')}
-        executable = runtime.checked(['node','-e',source],cwd=directory,env=env).strip()
-        try: runtime.checked([executable,'--version'],timeout=20)
+        try: runtime.checked(['node','-e',source],cwd=directory,env=env,timeout=30)
         except (ForgeError,OSError,subprocess.SubprocessError) as error:
-            raise ForgeError('Chromium needs OS libraries; install them manually, then retry. No OS packages were installed.') from error
+            raise ForgeError('Chromium could not start: '+str(error)+' Check required OS libraries and retry; no OS packages were installed.') from error
 
 
 def install(root, catalog, args, state):

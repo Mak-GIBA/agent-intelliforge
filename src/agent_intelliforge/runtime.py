@@ -157,7 +157,9 @@ def prepare_dependencies(kit, agent, home, bundle, config, state):
             stage = Path(tempfile.mkdtemp(prefix='mxc-', dir=sdk.parent))
             try:
                 (stage / 'package.json').write_text('{"private":true,"dependencies":{"@microsoft/mxc-sdk":"1.0.0"}}\n',encoding='utf-8',newline='\n')
-                checked(npm_command('install', '--ignore-scripts', '--no-audit', '--no-fund'), cwd=stage, timeout=300)
+                # The SDK is imported as a library. npm's optional .bin links
+                # conflict with the owned inventory's deliberate no-link rule.
+                checked(npm_command('install', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund'), cwd=stage, timeout=300)
                 replace_tree(sdk, owner('mxc', agent), files(stage))
             finally: shutil.rmtree(stage)
         else: verify(sdk, owner('mxc', agent))
