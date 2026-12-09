@@ -26,6 +26,21 @@ def path_block(directory):
     return f'{BEGIN}\ncase ":$PATH:" in *:{quoted}:*) ;; *) export PATH={quoted}:"$PATH" ;; esac\n{END}'
 
 
+def notify_windows_environment():
+    if os.name != 'nt': return True  # Allows registry contracts on other OSes.
+    import ctypes
+    from ctypes import wintypes
+    # Notify the shell after HKCU changes, as required by WM_SETTINGCHANGE:
+    # https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange
+    send = ctypes.windll.user32.SendMessageTimeoutW
+    send.argtypes = [wintypes.HWND,wintypes.UINT,wintypes.WPARAM,ctypes.c_void_p,
+                     wintypes.UINT,wintypes.UINT,ctypes.POINTER(ctypes.c_size_t)]
+    send.restype = wintypes.LPARAM
+    result = ctypes.c_size_t()
+    return bool(send(0xffff,0x1a,0,ctypes.cast(ctypes.c_wchar_p('Environment'),ctypes.c_void_p),
+                     0x2,1000,ctypes.byref(result)))
+
+
 def preflight(directory=None, *, windows=None):
     windows = os.name == 'nt' if windows is None else windows
     if not windows:
@@ -54,7 +69,8 @@ def expose(directory, *, windows=None, persist=True):
             except FileNotFoundError: value, kind = '', winreg.REG_EXPAND_SZ
             if str(directory).casefold() not in [part.rstrip('\\').casefold() for part in value.split(';')]:
                 winreg.SetValueEx(key, 'Path', 0, kind, str(directory) + (';' if value else '') + value)
-        target = 'user PATH; reopen the terminal'
+        target = ('user PATH; reopen the terminal' if notify_windows_environment()
+                  else 'user PATH; sign out and back in to refresh the environment')
     else:
         path = shell_profile(); body = path.read_text(encoding='utf-8') if path.exists() else ''
         block = path_block(directory)

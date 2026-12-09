@@ -280,8 +280,9 @@ class UserRuntimeTests(unittest.TestCase):
         from unittest.mock import MagicMock
         registry=MagicMock();registry.HKEY_CURRENT_USER='user';registry.REG_EXPAND_SZ=2
         registry.QueryValueEx.return_value=('old-user-bin',2)
-        with tempfile.TemporaryDirectory() as temporary, patch.dict(sys.modules,{'winreg':registry}), patch.dict(os.environ,{'PATH':'unchanged-system'}):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(sys.modules,{'winreg':registry}), patch.dict(os.environ,{'PATH':'unchanged-system'}),patch.object(user_path,'notify_windows_environment',return_value=True) as notify:
             user_path.expose(Path(temporary),windows=True)
+        notify.assert_called_once()
         self.assertEqual(registry.CreateKey.call_args.args,('user','Environment'))
         self.assertIn('old-user-bin',registry.SetValueEx.call_args.args[-1])
 

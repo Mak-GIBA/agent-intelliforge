@@ -708,7 +708,7 @@
     "src/agent_intelliforge/runtime.py": "f271f3488635387632b098d0a1c5b57f71ba3f7a9a34554666fa0cd3b3b23ada",
     "src/agent_intelliforge/runtime_ports.py": "bfb551b626c30e80e707b3e5a14cb3cf62f6cd5a99c32554499cd6bc3d496be5",
     "src/agent_intelliforge/subprocess_bridge.py": "c6f7e1dc9e32712ada4b91a6288422f87bf44a329b5d634c0b1cb9e7bb15bb1d",
-    "src/agent_intelliforge/user_path.py": "217990fac837a3693a7b6f3c819e9fd06b0615dfdcf7b632615c32c047238ebe",
+    "src/agent_intelliforge/user_path.py": "b06eacb46948f849578f501446cfe95d23c74b311bff38b211855e988f9eb745",
     "src/agent_intelliforge/ux_port.py": "e456592b37b8c0b1db3413b5248c49836e53e5e3046a2ea1f4f7b9d810af0ad1",
     "src/agent_intelliforge/windows_job.py": "defce7d7d3911ff862f9c5546e124c7add940e324b910dbdf847be00a5a04781",
     "tools/basic-memory-workgraph/configure_workgraph.py": "27793fbeb6b7c592c612cd90b76eb7c03481804d83b8becd965b1b0c142514d7",
