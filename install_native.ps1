@@ -36,6 +36,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Git is unavailable: https://git-scm.com/instal
 if ([Environment]::OSVersion.Version.Build -lt 22000 -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') {
     throw 'Automatic Windows installation requires Windows 11 x64 or a compatible server; no changes made'
 }
+function Get-NativeSha256([string]$Path) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [IO.File]::OpenRead($Path)
+        try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','').ToLowerInvariant() }
+        finally { $stream.Dispose() }
+    } finally { $sha.Dispose() }
+}
 $state = $env:INTELLIFORGE_STATE_DIR
 if (-not $state) { $state = Join-Path $env:LOCALAPPDATA 'AgentIntelliforge' }
 $ref = $env:INTELLIFORGE_BOOTSTRAP_REF
@@ -81,19 +89,22 @@ try {
         $hashPath = Join-Path $base 'uv.sha256'
         if (Test-Path -LiteralPath $uvbin) {
             if ((Get-Item -LiteralPath $uvbin).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked prepared uv preserved' }
-            if ((Get-FileHash $uvbin -Algorithm SHA256).Hash.ToLowerInvariant() -ne (Get-Content -Raw -LiteralPath $hashPath).Trim()) { throw 'Edited prepared uv preserved' }
+            if ((Get-NativeSha256 $uvbin) -ne (Get-Content -Raw -LiteralPath $hashPath).Trim()) { throw 'Edited prepared uv preserved' }
         } else {
             $stage = Join-Path $base ([Guid]::NewGuid().ToString('N'))
             New-Item -ItemType Directory -Path $stage | Out-Null
             try {
                 $archive = Join-Path $stage 'uv.zip'
                 Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/astral-sh/uv/releases/download/0.13.1/uv-x86_64-pc-windows-msvc.zip' -OutFile $archive -TimeoutSec 180
-                if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '3b2661a463a5baea7f5076ea2b25ab71d77f36a6c0d809e5350651792f80a672') { throw 'uv SHA-256 mismatch' }
-                Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $stage 'files')
+                if ((Get-NativeSha256 $archive) -ne '3b2661a463a5baea7f5076ea2b25ab71d77f36a6c0d809e5350651792f80a672') { throw 'uv SHA-256 mismatch' }
+                # .NET also works in Windows PowerShell launched from pwsh,
+                # whose inherited PSModulePath can hide script-based cmdlets.
+                $null = [Reflection.Assembly]::LoadWithPartialName('System.IO.Compression.FileSystem')
+                [IO.Compression.ZipFile]::ExtractToDirectory($archive,(Join-Path $stage 'files'))
                 $binary = Get-ChildItem (Join-Path $stage 'files') -Recurse -Filter uv.exe | Select-Object -First 1
                 if (-not $binary) { throw 'uv executable missing' }
                 Copy-Item -LiteralPath $binary.FullName -Destination $uvbin
-                Set-Content -LiteralPath $hashPath -Value (Get-FileHash $uvbin -Algorithm SHA256).Hash.ToLowerInvariant() -Encoding ASCII
+                Set-Content -LiteralPath $hashPath -Value (Get-NativeSha256 $uvbin) -Encoding ASCII
             } finally { Remove-Item -Recurse -Force -LiteralPath $stage }
         }
     }
