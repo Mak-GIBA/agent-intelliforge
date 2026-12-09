@@ -85,6 +85,7 @@ while [ "$cursor" != / ] && [ "$cursor" != . ]; do
 done
 base=$state/bootstrap/seed
 marker=$base/.native-bootstrap-owner
+[ ! -L "$marker" ] || { printf '%s\n' 'Linked bootstrap marker preserved' >&2; exit 2; }
 if [ -f "$marker" ]; then
     [ "$(cat "$marker")" = agent-intelliforge/native-bootstrap ] || { printf '%s\n' 'Foreign bootstrap directory preserved' >&2; exit 2; }
 elif [ -d "$base" ] && [ -n "$(find "$base" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
@@ -100,7 +101,7 @@ hash_file() {
 uvbin=$(command -v uv || true)
 if [ -z "$uvbin" ]; then
     if [ -f "$base/uv" ]; then
-        [ ! -L "$base/uv.sha256" ] && [ "$(hash_file "$base/uv")" = "$(cat "$base/uv.sha256")" ] || { printf '%s\n' 'Edited prepared uv preserved' >&2; exit 2; }
+        [ ! -L "$base/uv" ] && [ ! -L "$base/uv.sha256" ] && [ "$(hash_file "$base/uv")" = "$(cat "$base/uv.sha256")" ] || { printf '%s\n' 'Edited prepared uv preserved' >&2; exit 2; }
     else
         stage=$(mktemp -d "$base/.uv-XXXXXX")
         trap 'rm -rf "$stage"' EXIT HUP INT TERM

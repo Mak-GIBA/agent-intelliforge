@@ -71,6 +71,7 @@ while ($cursor) {
 }
 $marker = Join-Path $base '.native-bootstrap-owner'
 if (Test-Path -LiteralPath $marker) {
+    if ((Get-Item -LiteralPath $marker -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked bootstrap marker preserved' }
     if ((Get-Content -Raw -LiteralPath $marker).Trim() -ne 'agent-intelliforge/native-bootstrap') { throw 'Foreign bootstrap directory preserved' }
 } elseif ((Test-Path -LiteralPath $base) -and (Get-ChildItem -LiteralPath $base -Force)) {
     throw 'Unmanaged bootstrap directory preserved'
@@ -87,6 +88,7 @@ try {
     else {
         $uvbin = Join-Path $base 'uv.exe'
         $hashPath = Join-Path $base 'uv.sha256'
+        if ((Test-Path -LiteralPath $hashPath) -and ((Get-Item -LiteralPath $hashPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Linked prepared uv hash preserved' }
         if (Test-Path -LiteralPath $uvbin) {
             if ((Get-Item -LiteralPath $uvbin).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked prepared uv preserved' }
             if ((Get-NativeSha256 $uvbin) -ne (Get-Content -Raw -LiteralPath $hashPath).Trim()) { throw 'Edited prepared uv preserved' }

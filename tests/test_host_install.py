@@ -319,6 +319,17 @@ class MemoryProjectTests(unittest.TestCase):
 
 
 class BootstrapEntryTests(unittest.TestCase):
+    def test_linked_bootstrap_marker_does_not_adopt_a_destination(self):
+        if os.name=='nt':self.skipTest('POSIX symlink fixture')
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);state=root/'state';base=state/'bootstrap/seed';base.mkdir(parents=True)
+            outside=root/'user-marker';outside.write_text(bootstrap_runtime.OWNER+'\n')
+            (base/'.native-bootstrap-owner').symlink_to(outside)
+            result=subprocess.run(['/bin/sh',str(ROOT/'install_native.sh'),'--all','--apply','--state-dir',str(state),'--marketplace-ref','a'*40],capture_output=True,text=True,timeout=15)
+            self.assertNotEqual(result.returncode,0);self.assertIn('Linked bootstrap marker',result.stderr)
+            self.assertEqual(outside.read_text(),bootstrap_runtime.OWNER+'\n')
+            self.assertEqual(len(list(base.iterdir())),1)
+
     def test_missing_git_does_not_create_bootstrap_state(self):
         if os.name=='nt':self.skipTest('POSIX entry point')
         with tempfile.TemporaryDirectory() as temporary:
