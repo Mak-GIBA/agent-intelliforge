@@ -112,11 +112,13 @@ python3 "${CODEX_HOME:-$HOME/.codex}/basic-memory-workgraph/workgraph_tools.py" 
 
 Its Python still needs PyYAML; GitHub sharing needs git/gh. Existing authentication is reused and not saved in sharing state. There is no recurring/hook-driven send; see [GitHub sharing](github-sharing.md).
 
-Official Plugin configuration discovery follows its own rules; project `.codex/basic-memory.json` can take precedence. Existing `captureEvents` is preserved (default true when absent). Official event recording differs from these hooks, which do not record bodies. Automatic compaction checkpoints remain disabled.
+Official Plugin configuration discovery follows its own rules. Project `.codex/basic-memory.json` can take precedence. Workgraph preserves explicit `captureEvents` settings and sets it to `false` when absent. Workgraph hooks do not record note bodies. Automatic compaction checkpoints remain disabled.
+
+With event recording and automatic checkpoints disabled, the general profile reads Markdown at startup when it uses a single registered local project. It lists up to five active tasks, open decisions, and recent sessions per group, with a two-second read deadline. Cloud and shared projects use the native CLI. Prompt-time search remains available.
 
 Application state lives in the task directory's `.workgraph-recall/`, separately from graph notes. It stores references, fingerprints, selections, and check status, not raw prompts or note bodies. Plan/read-only creates no application state. Successful verification or the end of a single unresolved reminder removes the task record; interrupted tasks are not bulk-deleted.
 
-Lifecycle events are separate from knowledge notes. `hook flush` archives local event envelopes; it does not extract corrections or create notes. Application checks never flush or delete the existing event inbox. See the [application guide](../../../tools/basic-memory-workgraph/templates/RECALL.md).
+Lifecycle events are separate from knowledge notes. `hook flush` archives local event envelopes and prunes old logs. The default retention window is 30 days. To retain older logs, check the oldest date and pass a window that includes it as `--older-than-days`. Application checks never flush or delete the existing event inbox. See the [application guide](../../../tools/basic-memory-workgraph/templates/RECALL.md).
 
 See the [validation record (Japanese)](../../basic-memory-workgraph/recall-validation.md) for live matching-scope, different-scope, and current-instruction tests, mechanical checks, and applicability limits.
 

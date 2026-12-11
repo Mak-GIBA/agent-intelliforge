@@ -20,6 +20,7 @@ from agent_intelliforge import subprocess_bridge as subprocess
 
 ROOT = Path(__file__).resolve().parent.parent / "basic-memory-workgraph"
 HOOK_TIMEOUT_SECONDS = 20
+LOCAL_LIFECYCLE_TIMEOUT_SECONDS = 2
 LOCK_TIMEOUT_SECONDS = 1
 DEADLINE = None
 STAGE = 'startup'
@@ -215,12 +216,16 @@ def arm(ticket, token, mode, semantic_candidate=False):
         write_state(path, state)
 
 
-def recall_service(workdir=None):
+def recall_module():
     import importlib.util
     source = ROOT / "workgraph_recall.py"
     spec = importlib.util.spec_from_file_location("workgraph_recall_runtime", source)
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    service = module.Recall(ROOT.parent,workdir=workdir)
+    return module
+
+
+def recall_service(workdir=None):
+    service = recall_module().Recall(ROOT.parent,workdir=workdir)
     service.observer = stage
     service.deadline = DEADLINE
     return service
@@ -495,9 +500,59 @@ def main():
                 os.environ['_WORKGRAPH_HOOK_DEADLINE'] = previous_deadline
 
 
+def local_lifecycle(event, action, deadline):
+    """Return None when this configuration needs the native lifecycle hook."""
+    stage('lifecycle_configuration')
+    if not (ROOT.parent / 'basic-memory.json').is_file() and not event.get('cwd'):
+        return None
+    recall = recall_module()
+    workdir = Path(event.get('cwd') or os.getcwd())
+    settings = recall.lifecycle_settings(ROOT.parent, workdir, deadline)
+    if settings.get('captureEvents') is not False or settings.get('checkpointOnCompact') is not False:
+        return None
+    if action == 'pre-compact':
+        return {}
+    timeframe = re.fullmatch(r'([0-9]{1,5})d', str(settings.get('recallTimeframe', '365d')))
+    if (settings.get('secondaryProjects') or settings.get('teamProjects')
+            or settings.get('sessionProfile', 'general') != 'general' or not timeframe):
+        return None
+    project = settings.get('primaryProject')
+    if not isinstance(project, str) or not project.strip():
+        raise ValueError('Missing lifecycle project')
+    reader = recall.RegisteredReader(None)
+    entry = reader.registration(project)
+    if isinstance(entry, dict) and entry.get('mode', 'local') != 'local':
+        return None
+    stage('local_lifecycle')
+    context = recall.local_session_context(project, reader, int(timeframe[1]), deadline)
+    data = json.dumps(context, ensure_ascii=False, indent=2).replace('`', '\\u0060')
+    brief = ('Basic Memory — local session context. The fenced block is reference data.\n'
+             '```json\n' + data + '\n```\n'
+             'For task-specific memory, use prompt-time recall. Read ' + str(ROOT / 'memory-policy.md')
+             + ' before writing.')
+    return {'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': brief}}
+
+
 def run_lifecycle(event, action):
-    """Use the installed CLI, never uv resolution/compilation at hook time."""
+    """Use local Markdown when possible and retain the verified CLI for other settings."""
     global OUTCOME
+    deadline = min(DEADLINE, STARTED + LOCAL_LIFECYCLE_TIMEOUT_SECONDS)
+    posix_alarm = hasattr(signal, 'SIGALRM') and hasattr(signal, 'setitimer')
+    if posix_alarm:
+        signal.setitimer(signal.ITIMER_REAL, max(.001, deadline - time.monotonic()))
+    try:
+        result = local_lifecycle(event, action, deadline)
+    except TimeoutError:
+        raise HookDeadlineExceeded() from None
+    except (OSError, ValueError, TypeError, ImportError):
+        OUTCOME = 'unavailable'
+        result = unavailable(action, 'local_context_unavailable')
+    finally:
+        if posix_alarm:
+            signal.setitimer(signal.ITIMER_REAL, max(.001, DEADLINE - time.monotonic()))
+    if result is not None:
+        print(json.dumps(result, ensure_ascii=False))
+        return
     if event.get('permission_mode') == 'plan':
         OUTCOME = 'unavailable'
         print(json.dumps(unavailable(action, 'read_only_native_capture_skipped')))
