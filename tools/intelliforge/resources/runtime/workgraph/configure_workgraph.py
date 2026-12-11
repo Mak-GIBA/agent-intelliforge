@@ -108,7 +108,7 @@ def prepare_configuration(codex_dir, project=None, mode=None, case_mode=None, sk
     bm["primaryProject"] = selected_project
     for key, value in {
         "secondaryProjects": [], "teamProjects": {}, "rememberFolder": "corrections",
-        "recallTimeframe": "365d", "captureEvents": True, "sessionProfile": "general",
+        "recallTimeframe": "365d", "captureEvents": False, "sessionProfile": "general",
     }.items():
         bm.setdefault(key, value)
     bm["checkpointOnCompact"] = False

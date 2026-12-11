@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
@@ -116,14 +117,18 @@ class RegisteredReader:
     """Read registered local Markdown without starting a database in an agent sandbox."""
     def __init__(self,command):
         self.command=command
-    def local_root(self,project):
+    def registration(self,project):
         directory=os.environ.get('BASIC_MEMORY_CONFIG_DIR')
         if not directory:
             xdg=os.environ.get('XDG_CONFIG_HOME')
             directory=Path(xdg)/'basic-memory' if xdg else Path.home()/'.basic-memory'
         registry=Path(directory)/'config.json'
         data=object_file(registry)
-        entry=data.get('projects',{}).get(project)
+        projects=data.get('projects',{})
+        if not isinstance(projects,dict):raise ValueError('Invalid project registry')
+        return projects.get(project)
+    def local_root(self,project):
+        entry=self.registration(project)
         if isinstance(entry,str): path=entry
         elif isinstance(entry,dict) and entry.get('mode','local')=='local': path=entry.get('path')
         else:return None
@@ -131,7 +136,7 @@ class RegisteredReader:
         root=safe_path(Path(path).expanduser())
         if not root.is_dir():raise ValueError('Registered project unavailable')
         return root
-    def documents(self,project,deadline):
+    def documents(self,project,deadline,*,note_types=TYPES,include_mtime=False):
         remaining(deadline)
         root=self.local_root(project)
         if root is None:return None
@@ -142,7 +147,8 @@ class RegisteredReader:
             if time.monotonic()>deadline or count>=2000:raise ValueError('Local scan limit reached; refine project scope')
             if any(part.startswith('.') for part in path.relative_to(root).parts):continue
             safe_path(path)
-            size=path.stat().st_size;total+=size
+            stat=path.stat()
+            size=stat.st_size;total+=size
             if size>200_000 or total>8_000_000:raise ValueError('Local scan byte limit reached')
             content=path.read_text(encoding='utf-8')
             remaining(deadline)
@@ -157,11 +163,13 @@ class RegisteredReader:
                 frontmatter=json.loads(json.dumps(frontmatter,default=str))
             relative=path.relative_to(root).as_posix()
             kind=str(frontmatter.get('type') or frontmatter.get('schema') or relative.split('/')[0].rstrip('s')).lower()
-            if kind not in TYPES:continue
+            if kind not in note_types:continue
             identifier=frontmatter.get('permalink') or relative[:-3]
             if not isinstance(identifier,str) or identifier in notes:raise ValueError('Ambiguous local permalink')
             notes[identifier]={'permalink':identifier,'title':frontmatter.get('title',path.stem),
                                'content':content,'frontmatter':frontmatter,'metadata':{'note_type':kind}}
+            if include_mtime:
+                notes[identifier]['mtime']=stat.st_mtime
         remaining(deadline)
         return notes
     def search(self,project,query,limit,deadline):
@@ -183,6 +191,64 @@ class RegisteredReader:
         if identifier not in notes:raise ValueError('Local note unavailable')
         # Return stable content fields, not a search score or filesystem timestamp.
         return notes[identifier]
+
+
+def lifecycle_settings(codex, workdir, deadline):
+    """Honor Codex's user settings and nearest project override for lifecycle routing."""
+    user = codex / 'basic-memory.json'
+    cwd = workdir.resolve()
+    settings = {}
+    for directory in (cwd, *cwd.parents):
+        remaining(deadline)
+        project = directory / '.codex' / 'basic-memory.json'
+        if project.is_file():
+            break
+    else:
+        project = user
+    for path in dict.fromkeys((user, project)):
+        remaining(deadline)
+        if path.is_file():
+            entry = object_file(path)
+            block = entry.get('basicMemory', entry)
+            if not isinstance(block, dict):
+                raise ValueError('Invalid lifecycle configuration')
+            settings.update(block)
+    return settings
+
+
+def local_session_context(project, reader, recent_days, deadline):
+    notes = reader.documents(project, deadline, note_types=('task', 'decision', 'codex_session'), include_mtime=True)
+    if notes is None:
+        raise ValueError('Registered local project unavailable')
+    groups = {'active_tasks': [], 'open_decisions': [], 'recent_sessions': []}
+    cutoff = time.time() - recent_days * 86400
+    for note in notes.values():
+        remaining(deadline)
+        kind = note['metadata']['note_type']
+        frontmatter = note['frontmatter']
+        timestamp = note['mtime']
+        if kind == 'task' and frontmatter.get('status') == 'active':
+            group = 'active_tasks'
+        elif kind == 'decision' and frontmatter.get('status') == 'open':
+            group = 'open_decisions'
+        elif kind == 'codex_session':
+            started = frontmatter.get('started')
+            if started is not None:
+                try:
+                    parsed = datetime.fromisoformat(str(started).replace('Z', '+00:00'))
+                    timestamp = (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).timestamp()
+                except ValueError:
+                    pass  # Older notes may lack a usable start date.
+            if timestamp < cutoff:
+                continue
+            group = 'recent_sessions'
+        else:
+            continue
+        title = safe_text(note['title'], 300)
+        permalink = safe_text(note['permalink'], 300)
+        groups[group].append((timestamp, permalink, title))
+    return {group: [{'title': title, 'permalink': permalink} for _, permalink, title in sorted(rows, reverse=True)[:5]]
+            for group, rows in groups.items()}
 
 
 class Recall:
