@@ -87,7 +87,7 @@
     "tools/ecc-on-demand"
   ],
   "compatibility": "Existing commands and result fields remain supported. Native catalogs reconcile verified updates; portable originals remain a fixed released snapshot.",
-  "package_version": "0.2.0",
+  "package_version": "0.4.0",
   "version_kind": "local kit version; upstream versions are resolved and recorded separately",
   "definition": "tools/ecc-on-demand/kit.json",
   "agent": "codex"
