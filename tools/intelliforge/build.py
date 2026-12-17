@@ -163,7 +163,8 @@ def bundle_for(kit: dict, assembled: Path) -> dict[str, bytes]:
 
 
 def build_outputs(assembled: Path) -> dict[str, bytes]:
-    catalog = definitions(ROOT); output = {}; exports = {"codex": [], "claude": []}
+    from bootstrap_scripts import render
+    catalog = definitions(ROOT); output = render(ROOT); exports = {"codex": [], "claude": []}
     for kit in catalog.values():
         bundle = bundle_for(kit, assembled)
         for name, data in bundle.items(): output[f"resources/runtime/{kit['id']}/{name}"] = data
@@ -215,7 +216,7 @@ def build_outputs(assembled: Path) -> dict[str, bytes]:
                         for item in entries[0]["hooks"]:
                             command = item.pop("command"); item["command"] = "intelliforge"; item["args"] = command.split()[1:]
                 output[prefix + "/hooks/hooks.json"] = (json.dumps(hooks, indent=2) + "\n").encode()
-                server = {'command': 'uvx', 'args': ['--from', 'basic-memory', 'basic-memory', 'mcp']}
+                server = {'command': 'intelliforge', 'args': ['mcp', 'workgraph', '--agent', agent]}
                 if agent == 'codex': server = dict(server, type='stdio')
                 output[prefix + ('/mcp.json' if agent == 'codex' else '/.mcp.json')] = (json.dumps({'mcpServers': {'basic-memory': server}}, indent=2) + '\n').encode()
             output[prefix + "/INSTALLATION.json"] = (json.dumps(dict(kit, agent=agent), ensure_ascii=False, indent=2) + "\n").encode()

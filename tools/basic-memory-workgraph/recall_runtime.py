@@ -133,7 +133,9 @@ def provision(directory, requirements):
     directory.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.recall-runtime-', dir=directory.parent) as temporary:
         stage = Path(temporary) / 'venv'
-        venv.EnvBuilder(with_pip=True).create(stage)
+        # Managed standalone Python locates libpython relative to its executable.
+        # POSIX copies lose that location; links keep the base interpreter intact.
+        venv.EnvBuilder(with_pip=True, symlinks=os.name != 'nt').create(stage)
         result = subprocess.run([str(python_in(stage)), '-I', '-m', 'pip', 'install',
                                  '--disable-pip-version-check', '-r', str(requirements)],
                                 capture_output=True, text=True, timeout=300)

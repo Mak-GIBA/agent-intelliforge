@@ -94,7 +94,7 @@
     "tools/codex-ux-stack"
   ],
   "compatibility": "Existing audit/run/resume commands and final report schemas remain supported. Plugin/portable installs are a separate opt-in path.",
-  "package_version": "0.2.0",
+  "package_version": "0.4.0",
   "version_kind": "local kit version; upstream versions are resolved and recorded separately",
   "definition": "tools/codex-ux-stack/kit.json",
   "agent": "claude"
