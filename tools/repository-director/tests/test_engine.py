@@ -53,6 +53,28 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(repository.initialize(self.root,'auto','delegate',True,'codex')['changes'],[])
         self.assertEqual(self.files(),before)
 
+    def test_design_rules_and_project_edits_survive_reinitialization(self):
+        for mode in ('new', 'existing'):
+            with self.subTest(mode=mode):
+                root = self.root / mode
+                root.mkdir()
+                if mode == 'existing':
+                    (root / 'app.py').write_text('def price(): return 1\n')
+                guide = root / 'AGENTS.md'
+                guide.write_text('# Team rules\n')
+                repository.initialize(root, mode, 'dialogue', True, 'codex')
+                text = guide.read_text()
+                self.assertTrue(text.startswith('# Team rules'))
+                self.assertEqual(text.count('## 設計と実装の原則'), 1)
+                self.assertIn('副作用', text)
+                self.assertIn('設計原則の理由', (root / 'docs/architecture.md').read_text())
+                self.assertIn('初めて読む人', text)
+                edited = text.replace('## 設計と実装の原則', '## 設計と実装の原則\n\n料金計算は通信に依存しない。')
+                self.assertNotEqual(text, edited)
+                guide.write_text(edited)
+                repository.initialize(root, mode, 'dialogue', True, 'codex')
+                self.assertEqual(guide.read_text(), edited)
+
     def test_compact_drafts_keep_status_out_of_visible_document_text(self):
         repository.initialize(self.root,'auto','dialogue',True,'codex')
         for path in (self.root/'docs').glob('*.md'):
@@ -64,6 +86,16 @@ class ProjectTests(unittest.TestCase):
         architecture=(self.root/'docs/architecture.md').read_text()
         self.assertIn('ファイル構成',architecture)
         self.assertIn('エントリーポイント',architecture)
+        self.assertLess(architecture.index('エントリーポイント'), architecture.index('実行経路とソースコードの対応'))
+        self.assertIn('ソースへのリンクと関数名', (self.root/'AGENTS.md').read_text())
+
+    def test_execution_path_links_follow_document_location(self):
+        repository.initialize(self.root,'auto','dialogue',True,'codex')
+        design = self.root / 'docs/architecture.md'
+        design.write_text(design.read_text() + '\n1. [app.py](../app.py) の search が結果を返す。\n')
+        self.assertFalse(repository.check(self.root)['errors'])
+        (self.root / 'app.py').rename(self.root / 'search.py')
+        self.assertIn('Missing reference: docs/architecture.md -> ../app.py', repository.check(self.root)['errors'])
 
     def test_existing_six_document_layout_is_preserved_without_extra_files(self):
         docs=self.root/'docs';docs.mkdir()

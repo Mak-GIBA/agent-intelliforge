@@ -3,7 +3,7 @@ name: repository-director
 description: >-
   Define repository policies, document existing code or new requirements, maintain
   AGENTS/README and indexed specifications, and manage GitHub/GitLab Issues and PRs/MRs.
-  Use for 「既存コードから仕様書とAGENTSを整えて」「運営方針を決めて」,
+  Use for 「既存コードから仕様書とAGENTSを整えて」「運営方針を決めて」「設計原則を決めて」「既存の処理をシンプルにして」,
   documentation maintenance, PR/MR requests, or progress/priorities/blockers when
   repository management is the target. In an initialized repository, follow its
   policy during development. Not for ordinary prose or a GitHub link cited only as a source.
@@ -34,6 +34,16 @@ GitHubの実操作は [github.md](references/github.md)、GitLabは [gitlab.md](
 複数タスクの担当・優先順位・依存・定例を扱う場合だけ [planning.md](references/planning.md) を読む。
 GitHubの階層・Projects固有の機能をGitLabにも存在すると仮定しない。
 
+## 人が読みやすい実装を選ぶ
+
+初めて読む開発者が「どこから始まり、何を判断し、何が変わるか」を追える形にする。
+同じ要件を満たすなら、少ない前提知識で理解できる案を選ぶ。短さを競わない。
+
+
+方針の設定・更新では [policy.md](references/policy.md) に従い、対象のAGENTSに設計原則と確認方法を残す。
+設計原則だけの依頼では必要な箇所だけを更新する。実装・レビュー時は対象の原則を読み、変更を要求と検証に結び付ける。
+既存処理の簡素化では [workflow.md](references/workflow.md) に従い、振る舞いを保ちながら入口から結果まで追いやすくする。
+
 ## 開発からレビューと取り込みへつなぐ
 
 未設定なら「作業ブランチで変更・検証・commit・push・PR/MR作成し、別エージェントがレビューして条件を満たせば本人がmergeする」運用を提案する。
@@ -50,6 +60,7 @@ GitHubの階層・Projects固有の機能をGitLabにも存在すると仮定し
 
 文書は目的・設計・開発の3冊を基本とする。事業目的・背景はdocsの独立文書へ置き、READMEは概要・導入・使い方・コマンド・詳細文書への入口にする。
 目的・概念・全体像は生成画像を入口にし、ファイルの責務・入口・呼び出しは注釈付きツリーとMermaid、画面操作は実画面で補う。図の作成と確認は [existing.md](references/existing.md) に従う。
+設計文書には主要な操作ごとに、入口から結果までの実行経路を順に書く。[実行経路とソースコードの対応](references/existing.md)に従い、各段階から実装を開けるようにする。未実装なら予定と明記する。
 全関数や逐行解説へ広げず、変更判断に必要な条件へ絞る。今回の作業制限や一時的なツール配置を恒久文書へ転記しない。
 不確実性が判断を左右する場合は利用可能なDesign Research等を使い、根拠と採用判断を設計へ戻す。
 一般的な開発やAs-Is整理に研究を一律要求しない。研究の終了を採用合意とはみなさない。
