@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,7 @@ class LifecycleInstallTests(unittest.TestCase):
 
     def test_install_replaces_native_startup_and_keeps_other_hooks(self):
         self.configure()
+        self.assertFalse(json.loads((self.codex / 'basic-memory.json').read_text())['basicMemory']['captureEvents'])
         hooks = json.loads((self.codex / 'hooks.json').read_text())['hooks']
         commands = [entry['command'] for group in hooks['SessionStart'] for entry in group['hooks']]
         self.assertIn('other-startup', commands)
@@ -54,6 +56,12 @@ class LifecycleInstallTests(unittest.TestCase):
         self.assertFalse(tomllib.loads(self.settings.read_text())['hooks']['state'][NATIVE]['enabled'])
         self.assertIn('# keep this comment', self.settings.read_text())
         self.assertIn('# keep reason', self.settings.read_text())
+
+    def test_install_preserves_explicit_event_recording(self):
+        settings = self.codex / 'basic-memory.json'
+        settings.write_text(json.dumps({'basicMemory': {'captureEvents': True}}))
+        self.configure()
+        self.assertTrue(json.loads(settings.read_text())['basicMemory']['captureEvents'])
 
     def test_second_install_is_idempotent_and_uninstall_restores_native(self):
         self.configure()
@@ -132,7 +140,9 @@ class LifecycleRuntimeTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.codex = Path(self.tmp.name) / 'codex'
+        self.root = self.codex / 'basic-memory-workgraph'
+        self.root.mkdir(parents=True)
         spec = importlib.util.spec_from_file_location('lifecycle_runtime', SOURCE / 'hooks/basic_memory_workgraph.py')
         self.hook = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.hook)
@@ -193,7 +203,9 @@ class LifecycleRuntimeTests(unittest.TestCase):
                 'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(10)"]);'
                 f'Path({str(pidfile)!r}).write_text(str(p.pid))')
         (self.root / 'config.json').write_text(json.dumps({'recallCli': [sys.executable, '-c', code]}))
-        with mock.patch.object(self.hook, 'HOOK_TIMEOUT_SECONDS', .6):
+        # Allow the Python fixture to start under parallel build load. The sleeper
+        # still outlives this deadline, so the descendant cleanup is exercised.
+        with mock.patch.object(self.hook, 'HOOK_TIMEOUT_SECONDS', 3):
             result = self.invoke()
         self.assertTrue(pidfile.exists(), 'Fixture must spawn the descendant before the deadline')
         child = int(pidfile.read_text())
@@ -209,6 +221,107 @@ class LifecycleRuntimeTests(unittest.TestCase):
         finally:
             try:os.kill(child, signal.SIGKILL)
             except ProcessLookupError:pass
+
+
+class LocalLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.codex = root / 'codex'
+        self.runtime = self.codex / 'basic-memory-workgraph'
+        self.runtime.mkdir(parents=True)
+        self.workspace = root / 'repo'
+        self.workspace.mkdir()
+        self.notes = root / 'memory'
+        self.notes.mkdir()
+        self.registry = root / 'registry'
+        self.registry.mkdir()
+        self.register({'mode': 'local', 'path': str(self.notes)})
+        self.configure(self.codex)
+        shutil.copyfile(SOURCE / 'workgraph_recall.py', self.runtime / 'workgraph_recall.py')
+        (self.runtime / 'config.json').write_text(json.dumps({'recallCli': [sys.executable, '-c',
+            'import sys;sys.stdin.read();print("NATIVE_BRIEF_OK")']}))
+        spec = importlib.util.spec_from_file_location('local_lifecycle_runtime', SOURCE / 'hooks/basic_memory_workgraph.py')
+        self.hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.hook)
+        self.hook.ROOT = self.runtime
+
+    def configure(self, directory, **overrides):
+        directory.mkdir(exist_ok=True)
+        settings = {'captureEvents': False, 'checkpointOnCompact': False, 'primaryProject': 'memory'}
+        (directory / 'basic-memory.json').write_text(json.dumps({'basicMemory': {**settings, **overrides}}))
+
+    def register(self, entry):
+        (self.registry / 'config.json').write_text(json.dumps({'projects': {'memory': entry}}))
+
+    def note(self, name, kind, fields=''):
+        (self.notes / f'{name}.md').write_text(f'---\ntitle: {name}\ntype: {kind}\n{fields}---\nprivate body')
+
+    def invoke(self, action='session-start', source='startup'):
+        event = {'cwd': str(self.workspace), 'source': source}
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {'BASIC_MEMORY_CONFIG_DIR': str(self.registry)}), \
+                mock.patch('sys.argv', ['hook', action]), mock.patch('sys.stdin', io.StringIO(json.dumps(event))), \
+                contextlib.redirect_stdout(output):
+            self.hook.main()
+        return output.getvalue()
+
+    def test_bootstrap_uses_only_typed_local_summaries_and_skips_compaction_capture(self):
+        for index in range(6):
+            self.note(f'task-{index}', 'task', 'status: active\n')
+        self.note('closed-task', 'task', 'status: done\n')
+        self.note('open-decision', 'decision', 'status: open\n')
+        self.note('recent-session', 'codex_session')
+        self.note('old-session', 'codex_session', 'started: 2000-01-01\n')
+        self.note('unrelated', 'workflow')
+        with mock.patch.object(self.hook.subprocess, 'Popen') as native:
+            for source in ('startup', 'resume', 'compact'):
+                output = json.loads(self.invoke(source=source))['hookSpecificOutput']['additionalContext']
+                targets = json.loads(output.split('```json\n')[1].split('\n```')[0])
+                self.assertEqual(len(targets['active_tasks']), 5)
+                self.assertEqual([row['title'] for row in targets['open_decisions']], ['open-decision'])
+                self.assertEqual([row['title'] for row in targets['recent_sessions']], ['recent-session'])
+                self.assertNotIn('private body', output)
+                self.assertNotIn('closed-task', output)
+            self.assertEqual(json.loads(self.invoke('pre-compact')), {})
+        native.assert_not_called()
+        self.assertFalse((self.runtime / 'state').exists())
+
+    def test_missing_registered_storage_reports_unavailable_without_spawning_native(self):
+        self.notes.rmdir()
+        with mock.patch.object(self.hook.subprocess, 'Popen') as native:
+            self.assertIn('local_context_unavailable', self.invoke())
+        native.assert_not_called()
+
+    def test_bootstrap_sort_dates_do_not_change_prompt_note_fingerprints(self):
+        self.note('workflow', 'workflow')
+        path = self.notes / 'workflow.md'
+        reader = self.hook.recall_module().RegisteredReader(None)
+        with mock.patch.dict(os.environ, {'BASIC_MEMORY_CONFIG_DIR': str(self.registry)}):
+            original = reader.read('memory', 'workflow', time.monotonic() + 1)
+            now = time.time()
+            os.utime(path, (now - 60, now - 60))
+            self.assertEqual(reader.read('memory', 'workflow', time.monotonic() + 1), original)
+        self.assertNotIn('mtime', original)
+
+    def test_slow_local_read_has_its_own_deadline(self):
+        module = self.hook.recall_module()
+        with mock.patch.object(self.hook, 'recall_module', return_value=module), \
+                mock.patch.object(module, 'local_session_context', side_effect=lambda *_: time.sleep(10)), \
+                mock.patch.object(self.hook, 'LOCAL_LIFECYCLE_TIMEOUT_SECONDS', .15):
+            started = time.monotonic()
+            output = self.invoke()
+        self.assertLess(time.monotonic() - started, 1)
+        self.assertIn('deadline_exceeded at local_lifecycle', output)
+
+    def test_cloud_and_project_capture_override_keep_native_startup(self):
+        self.register({'mode': 'cloud'})
+        self.assertEqual(self.invoke().strip(), 'NATIVE_BRIEF_OK')
+        self.register({'mode': 'local', 'path': str(self.notes)})
+        self.configure(self.workspace / '.codex', captureEvents=True)
+        self.assertEqual(self.invoke().strip(), 'NATIVE_BRIEF_OK')
+        self.assertEqual(self.invoke('pre-compact').strip(), 'NATIVE_BRIEF_OK')
 
 
 if __name__ == '__main__':
