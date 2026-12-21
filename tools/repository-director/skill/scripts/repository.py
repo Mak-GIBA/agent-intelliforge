@@ -174,11 +174,27 @@ def draft(role: str, facts: dict, approach: str) -> str:
     group = ROLE_GROUP.get(role, role)
     sections = {
         'purpose': ('事業目的・背景', ('事業目的と背景', '利用者と提供価値', '主要機能と対象範囲')),
-        'architecture': ('全体設計', ('全体像', 'ファイル構成', 'エントリーポイント', '主要処理の流れ', '設計上の要点')),
+        'architecture': ('全体設計', ('全体像', 'ファイル構成', 'エントリーポイント', '主要処理の流れ（実行経路とソースコードの対応）', '設計上の要点', '設計原則の理由と適用範囲')),
         'development': ('開発・運用', ('開発環境と実行', 'テスト', '変更とレビュー', '運用')),
     }
     title, headings = sections[group]
     return '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
+
+
+DESIGN_GUIDE = """## 設計と実装の原則
+
+初めて読む人が、入力から結果まで迷わず追える実装を優先する。短く書くために読みやすさを犠牲にしない。
+人とAIエージェントが機能名から変更箇所・影響先・対象テストを少ない情報でたどれるようにする。
+
+- 実装前に、対象の責務と依存方向を確認する。判断が分かれる前提を明らかにし、完了条件と確かめ方を決める。
+- 要求を満たす最も単純な方法を選ぶ。将来のためだけに機能や設定を増やさず、一度しか使わない処理を安易に汎用化しない。
+- 一緒に変わる処理は近くに置き、業務判断と外部への入出力を区別する。複雑な条件には意味の伝わる名前を付ける。
+- 実装・設定・テストの名前を揃え、不要なファイル分割や暗黙の依存を避ける。入出力と副作用を明確にする。
+- 独立した機能は並行して変更でき、機能単位で検証できるようにする。共有仕様が変わる場合は依存先も検証する。
+- 既存の書き方に合わせ、依頼に関係する箇所だけを変更する。整理の前後で戻り値・例外・副作用が変わらないことをテストする。
+- 実行経路や担当コードを変えたら、設計文書の入口から結果までの説明、図、ソースへのリンクと関数名を更新する。
+- レビューでは「各変更はどの要求に必要か」「もっと素直に書けないか」を問い、設計原則から外れる場合は理由を示す。
+"""
 
 
 def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, documents=(), index_path=None) -> dict:
@@ -229,7 +245,7 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     readme_nav = nav if facts['index'] == 'README.md' else '## ドキュメント\n\n[文書索引](' + facts['index'] + ')\n'
     guides = {
         'README.md': readme_nav + '\n開発時のルールは[AGENTS](AGENTS.md)を参照してください。\n',
-        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n',
+        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n\n' + DESIGN_GUIDE,
         **({'CLAUDE.md': '開発の共通方針は [AGENTS.md](AGENTS.md) を参照してください。\n'} if agent == 'claude' or (root / 'CLAUDE.md').exists() else {}),
     }
     for filename, text in guides.items():
@@ -244,7 +260,7 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     if apply: transaction(changed)
     return {'mode': facts['mode'] if mode == 'auto' else mode, 'approach': approach, 'applied': apply,
             'changes': [p.relative_to(root).as_posix() for p in changed], 'facts': facts,
-            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. No tests executed.'}
+            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. Tailor design principles and verification to the project in AGENTS.md. Existing blocks are preserved. No tests executed.'}
 
 
 def headings(path: Path) -> set[str]:
