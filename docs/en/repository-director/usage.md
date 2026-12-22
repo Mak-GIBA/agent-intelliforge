@@ -56,7 +56,9 @@ If delegation or required approvals/checks are unavailable, report the gap and h
 Agents sharing an account do not replace human or platform approval. Releases and branch-protection changes need their own authorization.
 
 At start/resumption, inspect related branches/PRs, pending changes, dependencies and integration order.
-Reuse continuing work; isolate independent tasks with a separate branch/worktree. Verify against the latest
+Create a branch for each independent task in the current working directory. Reuse the branch for follow-up work.
+Do not edit in another worktree, clone or copy. If you cannot proceed safely while preserving pending changes,
+stop and ask the user. Verify against the latest
 base before merging and regenerate shared outputs after integrating their maintained sources.
 
 ```bash
