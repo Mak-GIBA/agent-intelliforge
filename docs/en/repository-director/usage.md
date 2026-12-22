@@ -41,6 +41,19 @@ Priority applies to the obstacle. High means a key request is blocked, medium me
 
 ## New projects and development
 
+```text
+$repository-director
+I want to spend less time reviewing sales emails. I haven't decided what to build.
+```
+
+Start with a recent example of a message that took time to review. If sales staff miss quote requests,
+compare an inbox filter with a dedicated view. Propose trying a sample of past emails to see whether
+staff can find the requests, then agree on the first scope.
+
+If the reply is “I want the list. Automatic replies might help too,” only the list is confirmed.
+Leave automation and numeric targets open. A conversation alone creates no files.
+When documentation is requested, update only the relevant parts of the three existing guides.
+
 Ask for goals, requirements, architecture and verification for new work. During implementation, read the relevant documents, make the requested changes and checks, and update affected documentation.
 Use research when technical uncertainty matters, rather than for every change. Small changes do not regenerate the document set.
 

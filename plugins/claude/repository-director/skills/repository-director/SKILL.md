@@ -3,7 +3,7 @@ name: repository-director
 description: >-
   Define repository policies, document existing code or new requirements, maintain
   AGENTS/README and indexed specifications, and manage GitHub/GitLab Issues and PRs/MRs.
-  Use for 「既存コードから仕様書とAGENTSを整えて」「運営方針を決めて」「設計原則を決めて」「既存の処理をシンプルにして」,
+  Use for 「漠然としたアイデアから新規プロダクトを作りたい」「既存コードから仕様書とAGENTSを整えて」「運営方針を決めて」「設計原則を決めて」「既存の処理をシンプルにして」,
   QA handoffs, documentation maintenance, PR/MR requests, or progress/priorities/blockers when
   repository management is the target. In an initialized repository, follow its
   policy during development. Not for ordinary prose or a GitHub link cited only as a source.
@@ -26,7 +26,8 @@ description: >-
 | 依頼 | 参照資料と進め方 |
 | --- | --- |
 | 既存コードから仕様・AGENTS・READMEを整備 | [existing.md](references/existing.md)。調査と文書整備を実施し、コード修正を付け足さない |
-| 新規計画、運営方針、初期設定 | [policy.md](references/policy.md)。重要事項を対話、または「お任せ」で決める。Git運用だけの設定には文書一式を生成しない |
+| アイデア相談・新規計画 | [新規プロダクトの相談](references/policy.md#新規プロダクトの相談)で困りごとから最初に試す範囲を絞る。相談だけなら初期化しない |
+| 運営方針、初期設定 | [policy.md](references/policy.md)。Git運用だけの設定には文書一式を生成しない |
 | 機能追加・修正・設計変更 | 関連仕様と実装・テストを読み、[workflow.md](references/workflow.md)で合意済みのブランチ・コミット・PR/MR運用へつなぐ |
 | Issue・PR/MR・コメント・レビュー・進捗整理 | [writing.md](references/writing.md)と対象ホストの資料。調査依頼だけなら投稿しない |
 
