@@ -4,6 +4,8 @@
 
 [Install and migrate](installation.md) · [Usage](usage.md) · [Validation](validation.md) · [Docs](../README.md)
 
+Use the current folder for routine edits. See [parallel tasks and file changes](usage.md#parallel-work) for concurrent implementation.
+
 Document repository goals and implementation for developers, and develop against those documents.
 Use it for new projects or to document existing code and add AGENTS/README guidance without changing the application.
 It also handles GitHub Issues/PRs/Projects, GitLab Issues/MRs, and clear commit messages.

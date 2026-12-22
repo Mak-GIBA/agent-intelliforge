@@ -224,4 +224,52 @@ class WorkStatusTests(unittest.TestCase):
         self.assertIsNone(value['worktrees'][0]['dirty'])
 
 
+    def test_parallel_history_and_pending_paths_are_visible_from_either_side(self):
+        linked = Path(self.temp.name) / 'UI 作業'
+        self.git('worktree', 'add', '-q', '-b', 'ui', str(linked))
+        (linked / '新規.txt').write_text('secret content')
+        (linked / 'other.txt').unlink()
+        (linked / 'shared.txt').write_text('ui')
+        self.git('add', '-A', root=linked)
+        self.git('commit', '-qm', 'UI', root=linked)
+        (linked / 'shared.txt').write_text('later')
+        self.git('add', 'shared.txt', root=linked)
+        (linked / 'shared.txt').write_text('still editing')
+        for root in (self.root, linked):
+            (root / 'draft.txt').write_text('wip')
+        (self.root / 'shared.txt').write_text('local')
+        before = self.snapshot()
+        value = self.status(project=linked)
+        current, = [w for w in value['worktrees'] if w['current']]
+        self.assertEqual(current['branch'], 'ui')
+        self.assertEqual({f['path']: f['status'] for f in current['committed']},
+                         {'other.txt': 'D', 'shared.txt': 'M', '新規.txt': 'A'})
+        for stage in ('staged', 'unstaged'):
+            self.assertEqual(current['changes'][stage], [{'path': 'shared.txt', 'status': 'M'}])
+        self.assertEqual(value['shared_paths'], {name: [str(self.root), str(linked)]
+                                                for name in ('draft.txt', 'shared.txt')})
+        output = subprocess.check_output([sys.executable, '-B', str(SCRIPT), 'work-status',
+                                          '--project', str(self.root), '--base', 'main',
+                                          '--format', 'summary'], text=True)
+        for label in ('[現在] main', '[別の作業場所] ui', 'A  新規.txt', 'D  other.txt',
+                      '??  draft.txt', '変更箇所の重複候補', 'コミット済み  3件'):
+            self.assertIn(label, output)
+        self.assertNotIn('secret content', output)
+        self.assertEqual(before, self.snapshot())
+
+    def test_missing_checkout_keeps_commits_and_marks_pending_unknown(self):
+        linked = Path(self.temp.name) / 'lost'
+        self.git('worktree', 'add', '-q', '-b', 'lost', str(linked))
+        linked.rename(linked.with_name('moved'))
+        value = self.status()
+        other = next(w for w in value['worktrees'] if w['branch'] == 'lost')
+        self.assertIsNone(other['changes'])
+        self.assertEqual(other['committed'], [])
+        self.assertIn('確認不可', repository.work_summary(value))
+
+    def test_summary_escapes_control_characters_in_filenames(self):
+        (self.root / 'line\n日本語.txt').touch()
+        self.assertIn(r'line\n日本語.txt', repository.work_summary(self.status()))
+
+
 if __name__ == '__main__': unittest.main()
