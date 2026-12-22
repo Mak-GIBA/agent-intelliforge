@@ -59,10 +59,15 @@ def definitions(root: Path | None = None) -> dict[str, dict]:
     return {key: result[key] for key in ORDER}
 
 
+def internal_id(name: str) -> str:
+    # Keep the registered host plugin, state and ownership keys stable.
+    return "ecc" if name == "engineering-stack" else name
+
+
 def selection(value: list[str] | None, catalog: dict[str, dict]) -> list[dict]:
     ids = []
     for part in value or []:
-        ids.extend(part.split(","))
+        ids.extend(internal_id(name) for name in part.split(","))
     if set(ids) & {'speckit', 'github-pm'}:
         raise ForgeError('speckit/github-pm were retired; use --only repository-director. See its legacy migration guide.')
     if "yomiyasu" in ids:
@@ -81,11 +86,12 @@ def source_path(root: Path, value: str) -> Path:
 
 def summary(kit: dict) -> str:
     """Generated comments share their facts with inspect and the execution plan."""
+    identity = kit.get("public_id", kit["id"])
     components = ", ".join(skill["name"] for skill in kit["skills"]) or "CLI integration"
-    lines = [f"Kit: {kit['id']} — {kit['name']}", f"Skills: {components}"]
+    lines = [f"Kit: {identity} — {kit['name']}", f"Skills: {components}"]
     lines += ["Source: " + item["url"] + " (" + item["revision"] + ")" for item in kit["sources"]]
     lines += ["Destination: " + item for item in kit["destinations"]]
     lines += ["Settings: " + ("; ".join(kit["settings"]) or "none")]
-    lines += ["Edit: " + kit["definition"], "Inspect: intelliforge inspect --only " + kit["id"],
+    lines += ["Edit: " + kit["definition"], "Inspect: intelliforge inspect --only " + identity,
               "Regenerate: python tools/intelliforge/build.py"]
     return "\n".join("# " + line for line in lines)

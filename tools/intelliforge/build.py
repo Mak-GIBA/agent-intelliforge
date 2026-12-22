@@ -127,7 +127,7 @@ def render_skill(data: bytes, kit: dict, agent: str, name: str) -> bytes:
         for helper in ('ux_contract.py','design_mcp.py'):
             text=text.replace('python3 <skill-dir>/scripts/'+helper,f'intelliforge kit-run ux-stack --agent {agent} --tool {helper} --')
     if kit["id"] == "ecc":
-        text = text.replace("python3 {{MANAGER}}", f"intelliforge kit-run ecc --agent {agent} --")
+        text = text.replace("python3 {{MANAGER}}", f"intelliforge kit-run engineering-stack --agent {agent} --")
     if kit['id'] == 'repository-director':
         text = text.replace('python3 <skill-dir>/scripts/repository.py', f'intelliforge kit-run repository-director --agent {agent} --')
         text = text.replace('python3 <skill-dir>/scripts/forge_inspect.py', f'intelliforge kit-run repository-director --agent {agent} --tool forge_inspect.py --')

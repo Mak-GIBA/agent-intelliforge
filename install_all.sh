@@ -40,15 +40,17 @@
 # Edit: tools/design-research/kit.json
 # Inspect: intelliforge inspect --only design-research
 # Regenerate: python tools/intelliforge/build.py
-# Kit: ecc — ECC on demand
+# Kit: engineering-stack — Engineering Stack
 # Skills: ecc-library, ecc-python, ecc-errors, ecc-security, ecc-tdd, product-qa
 # Source: https://github.com/affaan-m/ECC (legacy: official ecc@ecc plugin; portable: stable released tag plus recorded commit)
+# Source: https://github.com/garrytan/gstack (QA Only v1.113.1.0)
+# Source: https://github.com/vercel-labs/agent-browser (Dogfood v0.45.1)
 # Destination: {skills_home}/ecc-*
 # Destination: {skills_home}/product-qa
 # Destination: {agent_home}/ecc-on-demand
-# Settings: owned ECC config/MCP blocks; other tools and opt-outs preserved
+# Settings: owned ECC config/MCP blocks; other tools and opt-outs preserved; bundled QA Only and Dogfood originals on demand; no global provider registration
 # Edit: tools/ecc-on-demand/kit.json
-# Inspect: intelliforge inspect --only ecc
+# Inspect: intelliforge inspect --only engineering-stack
 # Regenerate: python tools/intelliforge/build.py
 # Kit: office — Office Workbench
 # Skills: office-workbench
@@ -84,13 +86,13 @@
 set -euo pipefail
 
 BULK_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-BULK_TOOLS=(workgraph ux-stack repository-director design-research ecc office kotonoha herdr)
+BULK_TOOLS=(workgraph ux-stack repository-director design-research engineering-stack office kotonoha herdr)
 BULK_SCRIPTS=(install_basic_memory_workgraph.sh install_codex_ux_stack.sh
   install_repository_director.sh install_design_research.sh
-  install_ecc.sh install_codex_office.sh install_kotonoha.sh install_herdr.sh)
+  install_engineering_stack.sh install_codex_office.sh install_kotonoha.sh install_herdr.sh)
 BULK_DESCRIPTIONS=("Basic Memory・Workgraph" "OOUI・UI/UX設計と画像付き検証"
   "リポジトリ方針・文書・GitHub/GitLab運用" "コアロジックの調査・改善"
-  "ECCと必要時に読む入口" "PDF・Word・PowerPointの編集" "日本語の段落構成・推敲" "HerdrとBash設定")
+  "ECC・QA Only・Dogfoodと実利用QA" "PDF・Word・PowerPointの編集" "日本語の段落構成・推敲" "HerdrとBash設定")
 BULK_MODE=preview
 BULK_EXPLICIT_MODE=
 BULK_ONLY=
@@ -111,6 +113,7 @@ Usage: bash install_all.sh [--apply | --dry-run] [--only TOOL[,TOOL...]]
 
 例:
   bash install_all.sh --apply
+  bash install_all.sh --only engineering-stack --apply  # ecc も同じキットを選択
   bash install_all.sh --only ux-stack,kotonoha --apply
 
 リポジトリ一式が必要です。全ツールの標準導入はLinux / WSL2向けです。
@@ -142,12 +145,14 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || bulk_error "--only にツールIDを指定してください。"
       [[ "$2" =~ ^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] || bulk_error "--only はツールIDをカンマ区切りで指定してください。"
       IFS=',' read -r -a requested_tools <<< "$2"
+      normalized_tools=
       for requested_tool in "${requested_tools[@]}"; do
+        if [[ "$requested_tool" == ecc ]]; then requested_tool=engineering-stack; fi
+        normalized_tools="${normalized_tools:+$normalized_tools,}$requested_tool"
         [[ "$requested_tool" != yomiyasu ]] || bulk_error "旧ID yomiyasu は廃止しました。--only kotonoha を使ってください。"
         [[ "$requested_tool" != speckit && "$requested_tool" != github-pm ]] || bulk_error "旧IDは廃止しました。--only repository-director と移行ガイドを使ってください。"
         bulk_known_tool "$requested_tool" || bulk_error "不明なツールID: $requested_tool（--listで確認）"
       done
-      normalized_tools=$2
       BULK_ONLY="${BULK_ONLY:+$BULK_ONLY,}$normalized_tools"
       shift 2
       ;;
@@ -176,7 +181,7 @@ for i in "${!BULK_TOOLS[@]}"; do
         [[ -f "$BULK_ROOT/tools/basic-memory-workgraph/$helper" ]] || bulk_error "tools/basic-memory-workgraph/を含むリポジトリ一式が必要です。"
       done
       ;;
-    ecc)
+    engineering-stack)
       [[ -f "$BULK_ROOT/tools/ecc-on-demand/install_ecc.py" ]] || bulk_error "tools/ecc-on-demand/を含むリポジトリ一式が必要です。"
       ;;
   esac
@@ -197,7 +202,7 @@ for i in "${!BULK_TOOLS[@]}"; do
         bulk_command+=(--update)
       fi
       ;;
-    repository-director|ecc|office|kotonoha) bulk_command+=(--apply) ;;
+    repository-director|engineering-stack|office|kotonoha) bulk_command+=(--apply) ;;
   esac
   printf '[codex-tools] %s:' "$tool"
   printf ' %q' "${bulk_command[@]}"

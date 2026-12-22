@@ -1,13 +1,15 @@
-# Codex ECCのスキルを必要なときに読む
+# Engineering Stack を使う
 
 [English](../en/codex-ecc/README.md) | **日本語**
 
 [docs一覧](../README.md) · [導入手順](installation.md) · [使い方](usage.md) · [MCPの導入判断](mcp-evaluation.md)
 
+`bash install_all.sh --only engineering-stack --apply` でECCと、GStack QA Only・Vercel Dogfoodの原本と参照資料を導入します。旧 `--only ecc` と `install_ecc.sh` も同じ処理です。既存の登録・設定を再利用するため、ホストのプラグインIDと保存先は `ecc` を維持します。
+
 ECCの専門スキルを、作業に必要なときだけ参照できるようにするキットです。Codex標準のPlugin機能でECCの原本を取得し、常設Skillは短い入口に絞ります。
 [product-qa](usage.md)は実操作・UX・要求とのずれ・運用上の見落としを報告します。TDD、Python実装、エラー処理、安全性レビューは対応する入口から原本を読み、それ以外の手順は用途で検索します。全ての専門スキルを最初から読み込む必要はありません。
 
-[install_ecc.sh](../../install_ecc.sh)は、`tools/ecc-on-demand/`を含むリポジトリ一式で使います。
+[install_engineering_stack.sh](../../install_engineering_stack.sh)は、`tools/ecc-on-demand/`を含むリポジトリ一式で使います。
 引数なしでは通信せず予定を表示し、`--apply`で実際に導入します。
 
 ## 導入するツールと役割

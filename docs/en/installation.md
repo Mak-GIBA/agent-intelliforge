@@ -30,7 +30,7 @@ No arguments / `--dry-run` displays commands without invoking individual install
 | `ux-stack` | OOUI, cognitive guidance, visual UX verification, Product Design / Build Web Apps, browser tools | [Guide](codex-ux-stack/installation.md) |
 | `repository-director` | Repository policies, specifications, GitHub/GitLab; no SpecKit dependency | [Guide](repository-director/installation.md) |
 | `design-research` | Build/verify both distributions, install research Skill/harness | [Guide](design-research/installation.md) |
-| `ecc` | Native ECC originals and on-demand entries | [Guide](codex-ecc/installation.md) |
+| `engineering-stack` | ECC, gstack QA Only and Vercel Dogfood on demand | [Guide](codex-ecc/installation.md) |
 | `office` | OfficeCLI, document libraries, Workbench | [Guide](codex-office/installation.md) |
 | `kotonoha` | Integrated Japanese workflow plus missing Python/Node.js/lint environment | [Guide](kotonoha/installation.md) |
 | `herdr` | Herdr, wrapper, Bash integration | [Guide](herdr/installation.md) |

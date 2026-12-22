@@ -57,12 +57,12 @@ Pythonは`PYTHON_BIN`、記録済みの実行パス、`python3`の順に選び�
 初回に`python3`が古い場合は、次のように指定します。以後の更新・診断は記録した実行パスを使います。
 
 ```bash
-PYTHON_BIN=/path/to/python3.11 bash install_ecc.sh --apply
-bash install_ecc.sh --doctor
+PYTHON_BIN=/path/to/python3.11 bash install_engineering_stack.sh --apply
+bash install_engineering_stack.sh --doctor
 ```
 
 4・5入口の旧管理状態は更新時に6入口へ移行します。手動編集・未管理の同名スキルは保持して停止し、途中失敗は更新前へ戻します。
-Pythonを移動・削除した場合は`PYTHON_BIN`で新しい実行ファイルを指定し、リポジトリの`install_ecc.sh --apply`から更新してください。
+Pythonを移動・削除した場合は`PYTHON_BIN`で新しい実行ファイルを指定し、リポジトリの`install_engineering_stack.sh --apply`から更新してください。
 導入済み管理CLIだけではスキルテンプレートを更新できません。
 
 反映は新しいセッションで確認してください。実行中の共有Codexデーモンは再起動しません。
@@ -119,7 +119,7 @@ python3 tools/ecc-on-demand/ecc_on_demand.py resolve tdd-workflow --no-refresh -
 `--dry-run`は正式一覧を確認して保存せず、`--no-refresh`は保存済み一覧だけを読みます。Plan・読み取り専用の作業では`--no-refresh`を使います。
 `doctor`は全原本の問題をまとめて診断し、子プロセスも含めて一覧を同期しません。会話やモデル呼び出しは開始しません。
 通常参照の自動同期に失敗した場合は、その理由と正常な原本の取得可否を分けて報告します。
-旧形式の一覧も読み込めます。管理CLIと入口自体の更新は、従来どおり新しいリポジトリから`install_ecc.sh --apply`で行います。
+旧形式の一覧も読み込めます。管理CLIと入口自体の更新は、従来どおり新しいリポジトリから`install_engineering_stack.sh --apply`で行います。
 初期一覧が減っても、選んだ本文を読む分のコンテキストは消費します。
 
 ## 更新と復元
@@ -134,7 +134,7 @@ python3 tools/ecc-on-demand/ecc_on_demand.py restore
 更新後にCodexからフックの信頼確認が要求されることがあります。本ツールはフックを自動承認しません。
 原本は新しいネイティブカタログから解決するため、入口のバージョン固定パスを書き換える必要はありません。
 入口や管理CLI自体の更新には、新しいリポジトリのコピーから`apply`を実行します。
-ECC原本と管理資材をまとめて更新する場合は、ルートの`install_ecc.sh --update --apply`を使います。
+ECC原本と管理資材をまとめて更新する場合は、ルートの`install_engineering_stack.sh --update --apply`を使います。
 
 `configure-ecc` や直接の `codex plugin add` はECCを再有効化する場合があります。
 `doctor` が再有効化を検出したら `apply` で戻してください。

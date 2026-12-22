@@ -37,7 +37,7 @@ Run at the repository root:
 python3 tools/ecc-on-demand/ecc_on_demand.py search 'Python tests' --json
 python3 tools/ecc-on-demand/ecc_on_demand.py search 'DB migration' --json
 python3 tools/ecc-on-demand/ecc_on_demand.py resolve api-design --json
-bash install_ecc.sh --doctor
+bash install_engineering_stack.sh --doctor
 ```
 
 Search uses names, descriptions, and some project structure. If results do not fit, use English technical terms or an original Skill name. `resolve` returns the body path, Skill directory, Plugin root, and version, rather than printing the whole body. Outside the repository, use the installed CLI; see [management](../ecc-on-demand.md).
@@ -52,10 +52,12 @@ Using an entry does not authorize automatic ECC re-enabling, installation, or up
 
 Provide the target URL, role, intended outcome, agreed requirements and permitted test environment. The default is report-only. For paid access, check the confirmation screen, actual entitlement after sign-in and the operator's recovery path. Real charges or external messages require explicit authorization.
 
-[Vercel Dogfood](https://github.com/vercel-labs/agent-browser) and [gstack /qa-only](https://github.com/garrytan/gstack/tree/main/qa-only) are optional and remain external and unmodified. Use an available browser and identify untested paths. Separate simulated UX observations from user feedback and confirmed gaps from open questions.
+[Vercel Dogfood](https://github.com/vercel-labs/agent-browser) v0.45.1 covers exploration and UX. [gstack QA Only](https://github.com/garrytan/gstack/tree/main/qa-only) v1.113.1.0 covers report-only functional QA. Their original instructions, references and templates ship with the kit and load through `$product-qa` on demand. Request either by name. Reapply a newer kit to update the pinned resources. Legacy `--restore --apply` removes owned originals and preserves local edits by stopping on drift.
+
+The kit does not globally install gstack, Bun, agent-browser CLI or browser binaries. Use an existing browser or Playwright when native tools are missing and report substitutions and untested paths. The qa_tools field reports executable discovery only. For portable installs use `intelliforge kit-run engineering-stack --agent codex -- resolve qa-only --json --no-refresh` or substitute `dogfood`. For legacy installs use `python3 "${CODEX_HOME:-$HOME/.codex}/ecc-on-demand/ecc_on_demand.py" resolve dogfood --json --no-refresh` .
 
 ## Updating ECC
 
-- For legacy Linux / WSL2, run `bash install_ecc.sh --apply` from the updated repository to refresh entries. Use `bash install_ecc.sh --update --apply` to update originals too.
-- For portable Plugins use `intelliforge update --only ecc --plugin --agent codex --apply`. For host-managed installs update the Plugin through its host and run `intelliforge setup --only ecc --agent codex --refresh-ecc --apply`. Substitute claude for codex when appropriate.
-- Ordinary reads stay offline. Inspect the portable release tag, commit and missing optional originals with `intelliforge kit-run ecc --agent codex -- doctor --json`. This checks the reader only.
+- For legacy Linux / WSL2, run `bash install_engineering_stack.sh --apply` from the updated repository to refresh entries. Use `bash install_engineering_stack.sh --update --apply` to update originals too.
+- For portable Plugins use `intelliforge update --only engineering-stack --plugin --agent codex --apply`. For host-managed installs update the Plugin through its host and run `intelliforge setup --only engineering-stack --agent codex --refresh-ecc --apply`. Substitute claude for codex when appropriate.
+- Ordinary reads stay offline. Inspect the portable release tag, commit and missing optional originals with `intelliforge kit-run engineering-stack --agent codex -- doctor --json`. This checks the reader only.

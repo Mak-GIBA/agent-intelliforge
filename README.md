@@ -96,7 +96,7 @@ Follow a kit's link for its overview, installation, and examples. Use its ID wit
 | `ux-stack` | [Codex UX Stack](docs/en/codex-ux-stack/README.md) | Design objects, flows and editable wireframes, reconcile human edits, then verify implementation with screenshots and browser operations. Optional Whimsical/Figma MCP. |
 | `repository-director` | [Repository Director](docs/en/repository-director/README.md) | Repository policies, indexed specifications from existing code or new goals, and GitHub/GitLab collaboration. |
 | `design-research` | [Design Research](docs/en/design-research/README.md) | Compare core approaches using primary sources and experiments, reporting conditions, results, and unverified claims. |
-| `ecc` | [Codex ECC](docs/en/codex-ecc/README.md) | Use ECC originals on demand and run product-qa for hands-on UX, acceptance and operational reviews. |
+| `engineering-stack` | [Engineering Stack](docs/en/codex-ecc/README.md) | Use ECC originals on demand and run product-qa for hands-on UX, acceptance and operational reviews. |
 | `office` | [Office Workbench](docs/en/codex-office/README.md) | Read and edit PDF, Word, and PowerPoint files while protecting originals and checking differences and rendering. |
 | `kotonoha` | [kotonoha and Japanese writing](docs/en/kotonoha/README.md) | Improve Japanese structure and explanations while preserving meaning and conditions. |
 | `herdr` | [Herdr](docs/en/herdr/README.md) | Open or reuse the terminal workspace associated with the working directory. |
@@ -227,7 +227,7 @@ Restart WSL and check `free -h` and `swapon --show` inside Linux. This setting a
 
 Root-level `install_*.sh` files are the existing installation entry points. The shared CLI lives in `src/agent_intelliforge/`, maintained sources and kit definitions in `tools/`, generated Plugins in `plugins/`, guides and evaluation material in `docs/`, and regression tests in `tests/`. Edit maintained sources and regenerate distribution files; see [distribution development](docs/en/cross-platform-development.md).
 
-The bulk installer, Workgraph, and Codex ECC need the complete repository. Other kits can use their individual scripts alone. Design Research fetches and verifies a pinned base before building; offline use needs [advance preparation](docs/en/design-research/installation.md#assembly-and-offline-use).
+The bulk installer, Workgraph, and Engineering Stack need the complete repository. Other kits can use their individual scripts alone. Design Research fetches and verifies a pinned base before building; offline use needs [advance preparation](docs/en/design-research/installation.md#assembly-and-offline-use).
 
 This repository combines custom workflows and management tools with external Skills, Plugins, and CLIs. Codex, Basic Memory, SpecKit, ECC, Playwright, meiseki, and yomiyasu remain maintained by their respective providers. Kit guides identify their sources and distinguish upstream components from custom functionality.
 

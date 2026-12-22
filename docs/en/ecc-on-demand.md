@@ -60,7 +60,7 @@ python3 tools/ecc-on-demand/ecc_on_demand.py update
 python3 tools/ecc-on-demand/ecc_on_demand.py restore
 ```
 
-`update` uses `codex plugin marketplace upgrade ecc --json` and `codex plugin add ecc@ecc --json`. Failures still return ECC to disabled and report diagnostics. Codex may request hook trust after updating; this tool does not approve it. Paths are resolved from the new native catalog, so versioned entry paths need no manual replacement. Refresh entry assets/the CLI with `apply` from a new checkout; use `install_ecc.sh --update --apply` to update both originals and management assets.
+`update` uses `codex plugin marketplace upgrade ecc --json` and `codex plugin add ecc@ecc --json`. Failures still return ECC to disabled and report diagnostics. Codex may request hook trust after updating; this tool does not approve it. Paths are resolved from the new native catalog, so versioned entry paths need no manual replacement. Refresh entry assets/the CLI with `apply` from a new checkout; use `install_engineering_stack.sh --update --apply` to update both originals and management assets.
 
 `configure-ecc` or direct `codex plugin add` can re-enable ECC. If `doctor` detects this, run `apply` again.
 
@@ -84,7 +84,7 @@ Tests use isolated configuration and originals to cover reapplication, conflicts
 
 ## Runtime binding and multilingual TDD
 
-Management requires Python 3.11+, independently of the project's programming language. The installer selects `PYTHON_BIN`, the recorded interpreter, then `python3`, validates it, and embeds its absolute path in the installed entry commands. Venv paths are retained. If the runtime is missing, select a replacement with `PYTHON_BIN=/path/to/python3.11 bash install_ecc.sh --apply`; the system Python is not changed.
+Management requires Python 3.11+, independently of the project's programming language. The installer selects `PYTHON_BIN`, the recorded interpreter, then `python3`, validates it, and embeds its absolute path in the installed entry commands. Venv paths are retained. If the runtime is missing, select a replacement with `PYTHON_BIN=/path/to/python3.11 bash install_engineering_stack.sh --apply`; the system Python is not changed.
 
 Updates migrate owned four- and five-entry installations to six entries while preserving backups, MCP settings, and saved selections. Modified or unowned entries block migration; partial failures roll back. Refresh templates from the repository installer, not the installed manager alone. Diagnosis executes the installed commands and verifies original-document resolution.
 
@@ -106,4 +106,4 @@ python3 tools/ecc-on-demand/ecc_on_demand.py resolve tdd-workflow --no-refresh -
 
 `refresh` only reconciles owned metadata; it never installs or upgrades ECC, enables the plugin, or changes MCP settings. `--dry-run` verifies the authoritative inventory without saving it. `--no-refresh` restricts queries to the saved inventory and is required for Plan/read-only work. `doctor` audits all originals without refreshing, including its child entrypoint checks. Native Codex may fetch its own metadata while listing skills; these operations do not start a model conversation.
 
-Older snapshots remain readable and migrate after successful reconciliation. Update the management CLI and entry templates with `install_ecc.sh --apply` from the repository. Portable/plugin installations retain their released upstream snapshot between [explicit updates](codex-ecc/usage.md#updating-ecc); they do not follow native caches, and `--no-refresh` is accepted without changing that policy.
+Older snapshots remain readable and migrate after successful reconciliation. Update the management CLI and entry templates with `install_engineering_stack.sh --apply` from the repository. Portable/plugin installations retain their released upstream snapshot between [explicit updates](codex-ecc/usage.md#updating-ecc); they do not follow native caches, and `--no-refresh` is accepted without changing that policy.

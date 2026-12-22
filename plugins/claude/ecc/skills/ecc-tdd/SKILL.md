@@ -3,9 +3,9 @@ name: ecc-tdd
 description: 新機能実装・不具合修正・リファクタリングで、言語共通のTDDと対象技術のテスト手順を適用する。コード変更を伴わない調査・文書修正は対象外。
 ---
 
-`intelliforge kit-run ecc --agent claude -- resolve tdd-workflow --json` を実行し、返された `path` の原本を読む。
+`intelliforge kit-run engineering-stack --agent claude -- resolve tdd-workflow --json` を実行し、返された `path` の原本を読む。
 
-変更対象の言語、既存テスト、実行方法を確認する。`intelliforge kit-run ecc --agent claude -- search 'testing' --language typescript --json` の言語を対象に合わせ、関連するテスト原本を追加で読む。最初に読む原本はTDDを含め1〜3件に絞る。共通ライブラリや複数言語の変更は管理CLIのグローバル引数`--cwd`で対象ディレクトリを選んで判断し、無関係な言語で代用しない。言語が一致しても、利用していないフレームワークの手順は採用しない。適合する原本がなければ共通TDDとプロジェクトの既存テスト手順を使う。
+変更対象の言語、既存テスト、実行方法を確認する。`intelliforge kit-run engineering-stack --agent claude -- search 'testing' --language typescript --json` の言語を対象に合わせ、関連するテスト原本を追加で読む。最初に読む原本はTDDを含め1〜3件に絞る。共通ライブラリや複数言語の変更は管理CLIのグローバル引数`--cwd`で対象ディレクトリを選んで判断し、無関係な言語で代用しない。言語が一致しても、利用していないフレームワークの手順は採用しない。適合する原本がなければ共通TDDとプロジェクトの既存テスト手順を使う。
 
 変更する振る舞いについて、期待した理由で失敗するテストを先に実行する。依存不足や構文エラーを期待した失敗と扱わない。最小限の実装で成功させ、必要なリファクタリング後に関連テストを再実行する。実行したコマンドと失敗・成功を区別して報告し、未実行を成功と扱わない。
 

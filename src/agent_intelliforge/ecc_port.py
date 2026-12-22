@@ -76,6 +76,14 @@ def main(bundle, agent, arguments):
             command.add_argument('--limit', type=int, choices=range(1,6), default=5)
             command.add_argument('--language')
     args = parser.parse_args(arguments)
+    if args.action == 'resolve' and args.query in module.QA_SOURCES:
+        try:
+            module.qa_payload(bundle)
+        except module.ManagementError as error:
+            raise ForgeError(str(error)) from error
+        row = module.qa_sources(bundle)[args.query]
+        print(json.dumps(row, ensure_ascii=False) if args.json else row['path'])
+        return 0
     skills = []
     for path in sorted((upstream / 'skills').glob('*/SKILL.md')):
         text = path.read_text(encoding='utf-8')
@@ -92,7 +100,11 @@ def main(bundle, agent, arguments):
         value = found[0]
     else:
         metadata = upstream / 'INTELLIFORGE_UPSTREAM.json'
-        value = {'ready': True, 'source': str(upstream), 'originals': len(skills),
+        try:
+            module.qa_payload(bundle)
+        except module.ManagementError as error:
+            raise ForgeError(str(error)) from error
+        value = {'qa_sources': module.qa_sources(bundle), 'qa_tools': module.qa_tools(), 'ready': True, 'source': str(upstream), 'originals': len(skills),
                  'release': json.loads(metadata.read_text(encoding='utf-8')) if metadata.exists() else None,
                  'missing_optional_qa_originals': sorted({'product-lens','production-audit','e2e-testing'}
                                                          - {s['name'] for s in skills}),

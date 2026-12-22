@@ -65,10 +65,15 @@ class NativeSetupTests(unittest.TestCase):
                 self.assertEqual(json.loads(record.read_text())['tag'], 'v3')
                 text = (ROOT/'plugins'/agent/'ecc/skills/product-qa/SKILL.md').read_text(encoding='utf-8')
                 command = text.split('`')[1].split()
-                self.assertEqual(command[:5], ['intelliforge','kit-run','ecc','--agent',agent])
+                self.assertEqual(command[:5], ['intelliforge','kit-run','engineering-stack','--agent',agent])
                 with patch.dict(os.environ, {'INTELLIFORGE_STATE_DIR':str(self.state)}), contextlib.redirect_stdout(io.StringIO()) as output:
                     self.assertEqual(cli.main(command[1:]+['--no-refresh']), 0)
                 self.assertEqual(json.loads(output.getvalue())['name'], 'product-lens')
+                for provider in ('qa-only','dogfood'):
+                    with contextlib.redirect_stdout(io.StringIO()) as output:
+                        runtime.kit_run('ecc',agent,['resolve',provider,'--json','--no-refresh'],self.state)
+                    original = Path(json.loads(output.getvalue())['path'])
+                    self.assertIn('name: '+provider, original.read_text(encoding='utf-8'))
 
     def test_preview_has_no_files_or_host_processes(self):
         with patch.object(subprocess, 'run', side_effect=AssertionError('preview process')), patch.object(subprocess, 'call', side_effect=AssertionError('preview process')):

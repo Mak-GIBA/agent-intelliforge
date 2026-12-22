@@ -18,9 +18,9 @@ Codex、Python、Git自体のインストールは行いません。以下はリ
 **引数なしは、通信・設定変更をしない予定表示です。**
 
 ```bash
-bash install_ecc.sh
-bash install_ecc.sh --apply
-bash install_ecc.sh --doctor
+bash install_engineering_stack.sh
+bash install_engineering_stack.sh --apply
+bash install_engineering_stack.sh --doctor
 ```
 
 適用では、ローカルの設定と同名スキルを確認した後、CodexからECCの登録・導入状態を取得します。
@@ -53,10 +53,10 @@ Firecrawlは[公式のキー不要接続](https://github.com/firecrawl/firecrawl
 
 ```bash
 # まず通信・変更なしで予定を確認する
-bash install_ecc.sh --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --mcps recommended,browser,cloudflare
 # 初回適用、または適用済み環境の更新時に選択を指定する
-bash install_ecc.sh --apply --mcps recommended,browser,cloudflare
-bash install_ecc.sh --update --apply --mcps research
+bash install_engineering_stack.sh --apply --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --update --apply --mcps research
 ```
 
 名前は`firecrawl`、`context7`、`playwright`、`chrome-devtools`、`parallel-search`、`cloudflare-docs`、
@@ -131,8 +131,8 @@ ECC設定がインラインテーブルやドット区切りのキーで書か�
 ## 更新・再実行
 
 ```bash
-bash install_ecc.sh --update
-bash install_ecc.sh --update --apply
+bash install_engineering_stack.sh --update
+bash install_engineering_stack.sh --update --apply
 ```
 
 更新はCodex標準の `plugin marketplace upgrade ecc` と `plugin add ecc@ecc` を使い、
@@ -149,8 +149,8 @@ bash install_ecc.sh --update --apply
 ## 復元
 
 ```bash
-bash install_ecc.sh --restore
-bash install_ecc.sh --restore --apply
+bash install_engineering_stack.sh --restore
+bash install_engineering_stack.sh --restore --apply
 ```
 
 導入済みだったECCは、最初に記録した有効値へ戻します。有効だった場合は一括スキル登録や起動フックも再開されます。

@@ -67,6 +67,10 @@ def inspect_plan(kits: list[dict], agent: str, plugin: bool, state: Path) -> dic
 
 
 def show_plan(value: dict, as_json: bool) -> None:
+    # Plans used by host operations retain the installed plugin ID.
+    value = {**value, "operations": [
+        dict(row, kit="engineering-stack", plugin_id="ecc") if row["kit"] == "ecc" else row
+        for row in value["operations"]]}
     if as_json:
         print(json.dumps(value, ensure_ascii=False, indent=2)); return
     for item in value["operations"]:
@@ -169,7 +173,8 @@ def main(argv=None) -> int:
     try:
         from .runtime import kit_run, hook_run
         if args.action == "kit-run":
-            return kit_run(args.kit, args.agent, args.args, state_root())
+            from .catalog import internal_id
+            return kit_run(internal_id(args.kit), args.agent, args.args, state_root())
         if args.action == "hook":
             return hook_run(args.agent, args.args, state_root())
         if args.action == 'mcp':
@@ -192,7 +197,7 @@ def main(argv=None) -> int:
             plan = setup_plan(kits, args.agent, state)
             if args.refresh_ecc:
                 if [kit['id'] for kit in kits] != ['ecc']:
-                    raise ForgeError('--refresh-ecc requires setup --only ecc')
+                    raise ForgeError('--refresh-ecc requires setup --only engineering-stack')
                 for operation in plan['operations']:
                     operation['settings'].append('refresh ECC snapshot from latest stable release')
             if args.memory_project:
@@ -204,10 +209,10 @@ def main(argv=None) -> int:
             return portable_action(root, kits, plan, args, state)
         if args.action == "list":
             if args.json:
-                print(json.dumps(kits, ensure_ascii=False, indent=2))
+                print(json.dumps([dict(k,id=k.get("public_id",k["id"])) for k in kits], ensure_ascii=False, indent=2))
             else:
                 for kit in kits:
-                    print(f"{kit['id']:<16} {kit['name']} — edit {kit['definition']}")
+                    print(f"{kit.get('public_id',kit['id']):<16} {kit['name']} — edit {kit['definition']}")
             return 0
         plan = inspect_plan(kits, args.agent, args.plugin, state)
         visual=[p.strip() for p in (getattr(args,'visual_tools',None) or '').split(',') if p.strip()]

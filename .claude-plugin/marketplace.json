@@ -27,7 +27,7 @@
     {
       "name": "ecc",
       "source": "./plugins/claude/ecc",
-      "description": "ECC on demand"
+      "description": "Engineering Stack"
     },
     {
       "name": "office",

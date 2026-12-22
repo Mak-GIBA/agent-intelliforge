@@ -298,6 +298,8 @@ def diagnose(kit, agent, state, legacy=False):
             verify(home / 'upstream', owner('ecc-upstream', agent))
             reader = load(home / 'bundle/ecc_on_demand.py', '_ecc_health')
             validate_originals(home / 'upstream', set(filter(None, reader.ENTRIES.values())))
+            result['qa_sources'] = reader.qa_sources(home / 'bundle')
+            result['qa_tools'] = reader.qa_tools()
             result['ecc_release'] = json.loads((home / 'upstream/INTELLIFORGE_UPSTREAM.json').read_text(encoding='utf-8'))
         if kit['id'] == 'kotonoha': verify(home / 'upstream', owner('yomiyasu-upstream', agent))
         if config.get('method') == 'plugin':

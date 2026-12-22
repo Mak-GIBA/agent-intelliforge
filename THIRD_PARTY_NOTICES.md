@@ -14,6 +14,13 @@ The maintained originals are stored in `tools/kotonoha/assets/kotonoha/`. Their 
 
 Copies in generated Plugins, runtime resources, standalone installers, and archived evaluations retain the corresponding notices. Keep those notices when redistributing the material. The writing integration's [source and scope guide](tools/kotonoha/assets/kotonoha/references/sources.md) describes how the originals are used.
 
+## Engineering Stack QA resources
+
+Unmodified Skill instructions, references and templates in `tools/ecc-on-demand/qa-sources/` and their distribution copies retain the following licenses.
+
+- [gstack QA Only v1.113.1.0](https://github.com/garrytan/gstack/tree/5f8995cc2232539f9e991e1f7c05064f63d2663a/qa-only) and shared QA material — [MIT](tools/ecc-on-demand/qa-sources/gstack/LICENSE).
+- [Vercel agent-browser Dogfood v0.45.1](https://github.com/vercel-labs/agent-browser/tree/d0f06133e8e30f699c6ac7d435e4dd04c899beea/skill-data/dogfood) — [Apache-2.0](tools/ecc-on-demand/qa-sources/agent-browser/LICENSE).
+
 ## Kit-specific notices
 
 The [Office Workbench license](tools/codex-office/LICENSE) and [SpecKit Workbench license](tools/speckit-upstream/LICENSE) retain their existing copyright holders and scope. The root license does not replace those notices.
