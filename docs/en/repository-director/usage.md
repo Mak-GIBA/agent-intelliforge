@@ -26,6 +26,19 @@ A documentation-only request does not change source, dependency definitions, loc
 For a monorepo, name the package. Parent policies apply, and unrelated packages remain unchanged.
 For delegated policy decisions, say so explicitly. Development defaults include their reasons and assumptions; business intent and user agreement remain unknown unless supported.
 
+## Connect requests to current obstacles
+
+Ask the agent to update the purpose document and discuss uncertain details with the developer first. Keep the existing three documents. The following fictional example assumes the first row was confirmed in full and only the request in the second row was approved.
+
+| User request | What must be possible | Current obstacle | Priority |
+| --- | --- | --- | --- |
+| Resume an application later | Restore saved answers | Closing the browser clears the answers | High |
+| Check the application status | | | |
+
+Priority applies to the obstacle. High means a key request is blocked, medium means a workaround exists, and low means use can continue without disruption. Keep the team's scale if defined. Leave unconfirmed cells empty. An empty cell does not mean there is no obstacle.
+
+“Email might work” is a proposal. Ask “Should applicants get an email, or is checking the status on screen enough?” Keep both options in chat until confirmed. Record only direct instructions and clear decisions, including the links between columns. Omit the section if no request is confirmed. Add a brief explanation only for important obstacles that need one. No extra files, mandatory IDs, task breakdown, assignments or deadlines are needed.
+
 ## New projects and development
 
 Ask for goals, requirements, architecture and verification for new work. During implementation, read the relevant documents, make the requested changes and checks, and update affected documentation.

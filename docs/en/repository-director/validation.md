@@ -4,6 +4,12 @@
 
 [Overview](README.md) · [Installation](installation.md) · [Usage](usage.md)
 
+## Manual checks for the purpose table
+
+1. Supply a confirmed request, a tentative email suggestion and a priority proposed by the agent. Only the request should appear. Check diagrams and prose too.
+2. Confirm email delivery alone. The obstacle and priority must stay blank. With no confirmed request, omit the finished section.
+3. Check that existing decisions survive conflicting suggestions and that no task list or additional file appears.
+
 ## 1.4.0: separate reviewer and visual explanations
 
 The 45 kit, 52 integration and 5 mock Git/PR/MR checks passed, as did Skill validation. The entry body fell from 1,820 to 1,707 o200k_base tokens; details remain in existing references.
