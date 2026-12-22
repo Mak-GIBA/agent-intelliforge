@@ -7,6 +7,8 @@ The Skill writes the substantive specification after inspecting the evidence.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -174,11 +176,36 @@ def draft(role: str, facts: dict, approach: str) -> str:
     group = ROLE_GROUP.get(role, role)
     sections = {
         'purpose': ('事業目的・背景', ('事業目的と背景', '利用者と提供価値', '主要機能と対象範囲')),
-        'architecture': ('全体設計', ('全体像', 'ファイル構成', 'エントリーポイント', '主要処理の流れ', '設計上の要点')),
+        'architecture': ('全体設計', ('全体像', 'ファイル構成', 'エントリーポイント', '主要処理の流れ（実行経路とソースコードの対応）', '設計上の要点', '設計原則の理由と適用範囲')),
         'development': ('開発・運用', ('開発環境と実行', 'テスト', '変更とレビュー', '運用')),
     }
     title, headings = sections[group]
-    return '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
+    body = '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
+
+    if group == 'purpose':
+        body += (
+            '\n## 要求と実現上の課題\n\n'
+            '<!-- 直接指示・合意済みの内容だけを記入。未確認の欄は空け、確定した要求がなければ完成時にこの節を除く。 -->\n\n'
+            '| 要求 | 実現に必要なこと | 現在の課題 | 優先度 |\n'
+            '| --- | --- | --- | --- |\n'
+        )
+    return body
+
+
+DESIGN_GUIDE = """## 設計と実装の原則
+
+初めて読む人が、入力から結果まで迷わず追える実装を優先する。短く書くために読みやすさを犠牲にしない。
+人とAIエージェントが機能名から変更箇所・影響先・対象テストを少ない情報でたどれるようにする。
+
+- 実装前に、対象の責務と依存方向を確認する。判断が分かれる前提を明らかにし、完了条件と確かめ方を決める。
+- 要求を満たす最も単純な方法を選ぶ。将来のためだけに機能や設定を増やさず、一度しか使わない処理を安易に汎用化しない。
+- 一緒に変わる処理は近くに置き、業務判断と外部への入出力を区別する。複雑な条件には意味の伝わる名前を付ける。
+- 実装・設定・テストの名前を揃え、不要なファイル分割や暗黙の依存を避ける。入出力と副作用を明確にする。
+- 独立した機能は並行して変更でき、機能単位で検証できるようにする。共有仕様が変わる場合は依存先も検証する。
+- 既存の書き方に合わせ、依頼に関係する箇所だけを変更する。整理の前後で戻り値・例外・副作用が変わらないことをテストする。
+- 実行経路や担当コードを変えたら、設計文書の入口から結果までの説明、図、ソースへのリンクと関数名を更新する。
+- レビューでは「各変更はどの要求に必要か」「もっと素直に書けないか」を問い、設計原則から外れる場合は理由を示す。
+"""
 
 
 def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, documents=(), index_path=None) -> dict:
@@ -229,7 +256,7 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     readme_nav = nav if facts['index'] == 'README.md' else '## ドキュメント\n\n[文書索引](' + facts['index'] + ')\n'
     guides = {
         'README.md': readme_nav + '\n開発時のルールは[AGENTS](AGENTS.md)を参照してください。\n',
-        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n',
+        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n\n' + DESIGN_GUIDE,
         **({'CLAUDE.md': '開発の共通方針は [AGENTS.md](AGENTS.md) を参照してください。\n'} if agent == 'claude' or (root / 'CLAUDE.md').exists() else {}),
     }
     for filename, text in guides.items():
@@ -244,7 +271,7 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     if apply: transaction(changed)
     return {'mode': facts['mode'] if mode == 'auto' else mode, 'approach': approach, 'applied': apply,
             'changes': [p.relative_to(root).as_posix() for p in changed], 'facts': facts,
-            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. No tests executed.'}
+            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. Tailor design principles and verification to the project in AGENTS.md. Existing blocks are preserved. No tests executed.'}
 
 
 def headings(path: Path) -> set[str]:
@@ -397,15 +424,24 @@ def work_status(root: Path, base: str, compare=()) -> dict:
         behind, ahead = map(int, text.split())
         return {'ahead': ahead, 'behind': behind, 'contained_in_base': ahead == 0}
 
-    def delta(sha):
+    @lru_cache(maxsize=None)
+    def committed_files(sha):
+        if not sha or not sha.strip('0'):
+            return None
         code, text = run('merge-base', '--all', base_sha, sha, allow=(0, 1))
         bases = text.split() if code == 0 else []
         if len(bases) != 1:
             warnings.append('No unique merge base for ' + sha + '; changed paths and overlap are unknown.')
             return None
         text = run('diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none',
-                   '--no-renames', '--name-only', '-z', bases[0], sha, '--')[1]
-        return sorted(set(filter(None, text.split('\0'))))
+                   '--no-renames', '--name-status', '-z', bases[0], sha, '--')[1]
+        fields = text.rstrip('\0').split('\0') if text else []
+        return [{'status': status, 'path': path}
+                for status, path in zip(fields[::2], fields[1::2], strict=True)]
+
+    def delta(sha):
+        files = committed_files(sha)
+        return sorted(f['path'] for f in files) if files is not None else None
 
     # NUL field separators preserve spaces/Unicode; Git ref names cannot contain newlines.
     branch_rows = run('for-each-ref', '--format=%(refname)%00%(objectname)%00%(upstream)', 'refs/heads/')[1]
@@ -432,6 +468,7 @@ def work_status(root: Path, base: str, compare=()) -> dict:
         text = run('worktree', 'list', '--porcelain')[1]
         blocks = [b.splitlines() for b in text.strip().split('\n\n') if b]
     worktrees = []
+    locations = {}
     for lines in blocks:
         fields = {}
         for line in lines:
@@ -441,15 +478,29 @@ def work_status(root: Path, base: str, compare=()) -> dict:
             fields[key] = value
         if not fields.get('worktree'): raise ValueError('Cannot parse Git worktree path')
         path = fields['worktree']
-        dirty = None
+        dirty = work_pending = None
+        committed = committed_files(fields.get('HEAD'))
+        paths = {f['path'] for f in committed or []}
+        state = 'unavailable'
         if 'bare' not in fields:
             try:
-                safe(Path(path))
-                work_pending, _, work_filters = changes(Path(path))
+                directory = safe(Path(path))
+                if directory == top:
+                    work_pending, work_paths, work_filters = pending, pending_paths, filters_disabled
+                else:
+                    if not (directory / '.git').exists():
+                        raise ValueError('Missing worktree metadata')
+                    work_pending, work_paths, work_filters = changes(directory)
+                paths.update(work_paths)
+                state = 'filter_callbacks_disabled' if work_filters else 'checked'
                 dirty = None if work_filters else any(work_pending.values())
             except ValueError:
                 warnings.append('Worktree status is unavailable: ' + path)
-        worktrees.append({'path': path, 'branch': fields.get('branch', '').removeprefix('refs/heads/') or None,
+        for name in sorted(paths):
+            locations.setdefault(name, []).append(path)
+        worktrees.append({'current': Path(path) == top, 'committed': committed,
+                          'changes': work_pending, 'changes_status': state,
+                          'path': path, 'branch': fields.get('branch', '').removeprefix('refs/heads/') or None,
                           'sha': fields.get('HEAD'), 'dirty': dirty,
                           'locked': 'locked' in fields, 'prunable': 'prunable' in fields})
 
@@ -470,6 +521,7 @@ def work_status(root: Path, base: str, compare=()) -> dict:
             'base': {'ref': base, 'sha': base_sha},
             'current': {'branch': branch, 'sha': head, 'changed_paths': committed_paths},
             'changes': pending, 'changes_status': 'filter_callbacks_disabled' if filters_disabled else 'checked',
+            'shared_paths': {k: v for k, v in sorted(locations.items()) if len(v) > 1},
             'branches': branches, 'worktrees': worktrees, 'submodule_worktrees': 'not_checked',
             'comparisons': comparisons, 'refs_consistent': consistent,
             'remote_freshness': 'not_checked', 'conflicts': 'not_checked', 'warnings': warnings,
@@ -477,6 +529,46 @@ def work_status(root: Path, base: str, compare=()) -> dict:
                     'ancestry containment does not detect squash merges or authorize deletion. '
                     'Worktree state can change after inspection. Submodule working files are not inspected. '
                     'No fetch, merge, hooks or application code executed.'}
+
+
+def display(value):
+    """Keep paths on one line, including names containing terminal controls."""
+    return repr(value) if not value.isprintable() else value
+
+
+def work_summary(report):
+    lines = ['取り込み先  ' + display(report['base']['ref'])]
+    for tree in report['worktrees']:
+        label = '現在' if tree['current'] else '別の作業場所'
+        branch = tree['branch'] or (tree['sha'] or '不明')[:12]
+        lines.append(f"\n[{label}] {display(branch)}  {display(tree['path'])}")
+        pending = tree['changes']
+        groups = [('コミット済み', tree['committed'])]
+        if pending is None:
+            lines.append('  未コミット  確認不可')
+        else:
+            groups.extend([('ステージ済み', pending['staged']), ('未ステージ', pending['unstaged']),
+                           ('未追跡', pending['untracked'])])
+        for title, files in groups:
+            count = '確認不可' if files is None else f'{len(files)}件'
+            if files:
+                totals = Counter(entry.get('status', '??') for entry in files)
+                count += '  ' + ' '.join(f'{key}={n}' for key, n in sorted(totals.items()))
+            lines.append(f'  {title}  {count}')
+            for entry in files or []:
+                path = display(entry['path'])
+                if 'original_path' in entry:
+                    path = display(entry['original_path']) + ' → ' + path
+                lines.append(f"    {entry.get('status', '??')}  {path}")
+    for name, paths in report['shared_paths'].items():
+        lines.append('変更箇所の重複候補  ' + display(name) + '  ' + '  |  '.join(map(display, paths)))
+    for comparison in report['comparisons']:
+        overlap = comparison['overlap_paths']
+        names = '確認不可' if overlap is None else ', '.join(map(display, overlap)) or 'なし'
+        lines.append(f"現在の作業との重複候補  {display(comparison['ref'])}  {names}")
+    for warning in report['warnings']:
+        lines.append('注意  ' + display(warning))
+    return '\n'.join(lines)
 
 
 def main(argv=None):
@@ -487,6 +579,8 @@ def main(argv=None):
         p = commands.add_parser(name); p.add_argument('--project', type=Path, default=Path.cwd())
         if name == 'work-status':
             p.add_argument('--base', required=True, help='Explicit integration revision')
+            p.add_argument('--format', choices=('json', 'summary'), default='json',
+                           help='JSON (default) or a Japanese file list grouped by worktree')
             p.add_argument('--compare', action='append', default=[], help='Compare task paths with this revision (repeatable)')
             continue
         p.add_argument('--index',help='Use an existing/custom relative Markdown index')
@@ -500,7 +594,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         root = safe(args.project)
-        if args.action == 'work-status': result = work_status(root, args.base, args.compare)
+        if args.action == 'work-status':
+            result = work_status(root, args.base, args.compare)
+            if args.format == 'summary':
+                print(work_summary(result))
+                return 0
         else: result = inspect(root) if args.action == 'inspect' else initialize(root, args.mode, args.approach, args.apply, args.agent, args.document, args.index) if args.action == 'init' else check(root, args.base, args.index)
         print(json.dumps(result, ensure_ascii=args.action == 'work-status', indent=2))
         return int(bool(result.get('errors')))
