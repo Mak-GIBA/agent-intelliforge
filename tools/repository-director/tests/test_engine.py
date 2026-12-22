@@ -53,6 +53,24 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(repository.initialize(self.root,'auto','delegate',True,'codex')['changes'],[])
         self.assertEqual(self.files(),before)
 
+    def test_purpose_table_starts_empty_and_preserves_confirmed_rows(self):
+        for mode, approach in [('new', 'dialogue'), ('existing', 'delegate')]:
+            with self.subTest(mode=mode):
+                root = self.root / mode
+                root.mkdir()
+                if mode == 'existing':
+                    (root / 'app.py').write_text('def search(): return []\n')
+                repository.initialize(root, mode, approach, True, 'codex')
+                purpose = root / 'docs/purpose.md'
+                draft = purpose.read_text()
+                self.assertEqual([line for line in draft.splitlines() if line.startswith('|')],
+                                 ['| 要求 | 実現に必要なこと | 現在の課題 | 優先度 |',
+                                  '| --- | --- | --- | --- |'])
+                confirmed = draft + '| 申込みを再開したい | | | |\n'
+                purpose.write_text(confirmed)
+                repository.initialize(root, mode, approach, True, 'codex')
+                self.assertEqual(purpose.read_text(), confirmed)
+
     def test_design_rules_and_project_edits_survive_reinitialization(self):
         for mode in ('new', 'existing'):
             with self.subTest(mode=mode):

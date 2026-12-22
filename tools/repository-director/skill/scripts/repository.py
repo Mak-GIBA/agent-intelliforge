@@ -180,7 +180,16 @@ def draft(role: str, facts: dict, approach: str) -> str:
         'development': ('開発・運用', ('開発環境と実行', 'テスト', '変更とレビュー', '運用')),
     }
     title, headings = sections[group]
-    return '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
+    body = '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
+
+    if group == 'purpose':
+        body += (
+            '\n## 要求と実現上の課題\n\n'
+            '<!-- 直接指示・合意済みの内容だけを記入。未確認の欄は空け、確定した要求がなければ完成時にこの節を除く。 -->\n\n'
+            '| 要求 | 実現に必要なこと | 現在の課題 | 優先度 |\n'
+            '| --- | --- | --- | --- |\n'
+        )
+    return body
 
 
 DESIGN_GUIDE = """## 設計と実装の原則
