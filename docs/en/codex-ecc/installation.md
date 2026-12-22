@@ -109,4 +109,4 @@ Unchanged managed MCP entries are removed; preexisting connections remain. Edite
 
 See [management details](../ecc-on-demand.md) for search, disabled behavior, and restoration.
 
-See the [management guide](../ecc-on-demand.md#runtime-binding-and-multilingual-tdd) for Python selection, four-entry migration, and multilingual TDD.
+See the [management guide](../ecc-on-demand.md#runtime-binding-and-multilingual-tdd) for Python selection, migration from four or five entries, and multilingual TDD.

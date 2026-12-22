@@ -25,26 +25,39 @@ def latest_release():
         return json.load(stream)
 
 
-def prepare(home, agent):
+def validate_originals(root, required):
+    missing = sorted(name for name in required if not (root/'skills'/name/'SKILL.md').is_file())
+    if missing:
+        raise ForgeError('ECC release is missing required originals: ' + ', '.join(missing))
+
+
+def prepare(home, agent, required, *, refresh=False):
+    """Return (changed, backup) for the enclosing runtime transaction."""
     from .runtime import checked, files, owner
     destination = home / 'upstream'
     if destination.exists():
-        verify(destination, owner('ecc-upstream', agent)); return
+        verify(destination, owner('ecc-upstream', agent))
+        if not refresh:
+            validate_originals(destination, required)
+            return False, None
     if not shutil.which('git'): raise ForgeError('The ECC source reader requires Git.')
     # Resolve a released version, then clone that tag. No branch-tip guess.
     release = latest_release()
     tag = release.get('tag_name')
-    if release.get('draft') or release.get('prerelease') or not isinstance(tag, str) or tag.startswith('-'):
+    if release.get('draft') or release.get('prerelease') or not isinstance(tag, str) or not tag or tag.startswith('-'):
         raise ForgeError('No supported stable ECC release found')
+    metadata = destination / 'INTELLIFORGE_UPSTREAM.json'
+    if metadata.is_file() and json.loads(metadata.read_text(encoding='utf-8')).get('tag') == tag:
+        validate_originals(destination, required)
+        return False, None
     with tempfile.TemporaryDirectory(prefix='intelliforge-ecc-') as temporary:
         source = Path(temporary) / 'source'
         checked(['git', 'clone', '--depth', '1', '--branch', tag, 'https://github.com/affaan-m/ECC.git', str(source)], timeout=180)
         commit = checked(['git', '-C', str(source), 'rev-parse', 'HEAD']).strip()
-        if not (source/'skills/tdd-workflow/SKILL.md').is_file():
-            raise ForgeError('ECC release is missing tdd-workflow; existing runtime is preserved')
+        validate_originals(source, required)
         data = {name: raw for name, raw in files(source).items() if not name.startswith('.git/')}
         data['INTELLIFORGE_UPSTREAM.json'] = (json.dumps({'repository': 'affaan-m/ECC', 'tag': tag, 'commit': commit}, indent=2) + '\n').encode()
-        replace_tree(destination, owner('ecc-upstream', agent), data)
+        return True, replace_tree(destination, owner('ecc-upstream', agent), data)
 
 
 def main(bundle, agent, arguments):
@@ -77,7 +90,13 @@ def main(bundle, agent, arguments):
         found = [item for item in skills if item['name'] == args.query.removeprefix('ecc:')]
         if len(found) != 1: raise ForgeError('ECC skill is missing or ambiguous: ' + args.query)
         value = found[0]
-    else: value = {'ready': True, 'source': str(upstream), 'originals': len(skills), 'mcp': 'explicit host registration; unchanged upstream definitions'}
+    else:
+        metadata = upstream / 'INTELLIFORGE_UPSTREAM.json'
+        value = {'ready': True, 'source': str(upstream), 'originals': len(skills),
+                 'release': json.loads(metadata.read_text(encoding='utf-8')) if metadata.exists() else None,
+                 'missing_optional_qa_originals': sorted({'product-lens','production-audit','e2e-testing'}
+                                                         - {s['name'] for s in skills}),
+                 'mcp': 'explicit host registration; unchanged upstream definitions'}
     if args.action == 'resolve' and not args.json: print(value['path'])
     else: print(json.dumps(value, ensure_ascii=False, indent=2))
     return 0

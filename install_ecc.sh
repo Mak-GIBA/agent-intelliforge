@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ECC native install + five on-demand entrypoints + selected independent MCPs.
+# ECC native install + on-demand entrypoints + selected independent MCPs.
 # Requires this repository. Existing MCP settings are preserved.
 # Default: offline preview. --apply installs/configures; --update --apply updates.
 # --mcps recommended|research|browser|cloudflare|none or comma-separated names.

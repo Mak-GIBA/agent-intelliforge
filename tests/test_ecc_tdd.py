@@ -18,8 +18,10 @@ class TddMigrationTests(unittest.TestCase):
         self.manager.apply()
         state = self.manager.state()
         for path in list(state['files']):
-            if '/ecc-tdd/' in path or path.endswith('/catalog.json'):
+            if '/ecc-tdd/' in path or '/product-qa/' in path or path.endswith('/catalog.json'):
                 Path(path).unlink(); del state['files'][path]
+        (self.skills_root/'product-qa/agents').rmdir()
+        (self.skills_root/'product-qa').rmdir()
         root = self.skills_root/'ecc-tdd'
         if root.exists():
             (root/'agents').rmdir(); root.rmdir()
@@ -135,3 +137,57 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(ecc.search_catalog(self.skills,'tdd-workflow',self.root,language='go')[0]['name'],'tdd-workflow')
         self.assertIn('tdd-workflow',[s['name'] for s in ecc.search_catalog(self.skills,'TDD テスト',self.root,language='go')])
         with self.assertRaises(ecc.ManagementError): ecc.search_catalog(self.skills,'testing',self.root,language='unknown-language')
+
+
+class ProductQaTests(unittest.TestCase):
+    setUp = fixtures.ManagerTest.setUp
+
+    def five_entries(self):
+        original = {k: v for k, v in ecc.ENTRIES.items() if k != 'product-qa'}
+        with mock.patch.object(ecc, 'ENTRIES', original):
+            self.manager.apply()
+            return self.manager.state()
+
+    def test_upgrade_and_restore_five_entries(self):
+        before = self.five_entries()
+        self.manager.apply()
+        self.manager.apply()
+        after = self.manager.state()
+        self.assertEqual(before['backup'], after['backup'])
+        self.assertEqual(before['selected_mcps'], after['selected_mcps'])
+        self.assertIn('product-qa', after['entrypoints'])
+        target = self.skills_root/'product-qa'
+        text = (target/'SKILL.md').read_text()
+        self.assertNotIn('{{MANAGER}}', text)
+        self.assertIn('resolve product-lens', text)
+        self.assertEqual(self.manager.doctor()['status'], 'ready')
+        self.manager.restore()
+        self.assertFalse(target.exists())
+
+    def test_keep_unmanaged_product_qa_on_upgrade(self):
+        before = self.five_entries()
+        target = self.skills_root/'product-qa'
+        target.mkdir()
+        (target/'SKILL.md').write_text('user')
+        with self.assertRaises(ecc.ManagementError):
+            self.manager.apply()
+        self.assertEqual(before, self.manager.state())
+        self.manager.restore()
+        self.assertEqual((target/'SKILL.md').read_text(), 'user')
+
+    def test_japanese_qa_queries(self):
+        for query, name in [('納品前の運用', 'production-audit'), ('利用体験', 'product-lens'), ('リンク切れ', 'e2e-testing')]:
+            skills = [dict(name=name, description='')]
+            self.assertTrue(ecc.search_catalog(skills, query, self.home))
+
+    def test_general_queries_prefer_relevant_originals(self):
+        names = ['defi-amm-security','security-review','security-scan','django-tdd',
+                 'tdd-workflow','production-audit','production-scheduling','python-patterns',
+                 'api-design','generating-python-installer','react-testing','cpp-testing','e2e-testing']
+        skills = [dict(name=n, description='security testing') for n in names]
+        for query, expected in [('認証','security-review'),('TDD','tdd-workflow'),
+                                ('Python API','api-design'),('納品前','production-audit'),
+                                ('React テスト','react-testing'),('security-scan','security-scan')]:
+            with self.subTest(query=query):
+                self.assertEqual(ecc.search_catalog(skills,query,self.home)[0]['name'], expected)
+        self.assertNotIn('cpp-testing',[r['name'] for r in ecc.search_catalog(skills,'React テスト',self.home)])

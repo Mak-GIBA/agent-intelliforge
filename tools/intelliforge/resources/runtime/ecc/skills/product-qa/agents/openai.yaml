@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product QA"
+  short_description: "実際に操作し、UX・要求とのずれ・事業や運用上の見落としを報告"
+policy:
+  allow_implicit_invocation: true

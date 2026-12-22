@@ -112,7 +112,7 @@ intelliforge install --only kotonoha --apply
 | `ux-stack` | [Codex UX Stack](docs/codex-ux-stack/README.md) | 対象と操作を中心に画面を設計し、実装、画像付きレビュー、ブラウザーでの操作確認を進める。 |
 | `repository-director` | [Repository Director](docs/repository-director/README.md) | 新規・既存コードの上流文書と運営方針を整え、GitHub/GitLabで開発を進める。 |
 | `design-research` | [Design Research](docs/design-research/README.md) | コアロジックの方式を一次資料と実験で比較し、条件・結果・未検証事項を報告にまとめる。 |
-| `ecc` | [Codex ECC](docs/codex-ecc/README.md) | ECCの原本を保持し、Python実装、エラー処理、安全性レビューなどの手順を必要なときに読む。 |
+| `ecc` | [Codex ECC](docs/codex-ecc/README.md) | ECC原本を必要時に読み、product-qaで実操作・UX・要求とのずれ・事業運用上の懸念を確認する。 |
 | `office` | [Office Workbench](docs/codex-office/README.md) | PDF・Word・PowerPointを読み、原本を保護しながら編集と差分・描画の確認を行う。 |
 | `kotonoha` | [kotonohaと日本語執筆](docs/kotonoha/README.md) | 意味と条件を保って日本語を整え、段落の論旨や仕組みが伝わる説明にする。 |
 | `herdr` | [Herdr](docs/herdr/README.md) | 作業ディレクトリに対応するターミナルworkspaceを開き、既存workspaceを再利用する。 |

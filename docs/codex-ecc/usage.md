@@ -10,6 +10,7 @@
 特定の入口を使いたい場合は、Codexの会話で次のように指定します。
 
 ```text
+$product-qa ステージングで初回登録から利用開始まで試し、要求とのずれと失敗時の運用を報告してください。
 $ecc-python このプロジェクトのPython実装を確認し、型と例外処理を整理してください。
 $ecc-errors 外部APIの再試行を、失敗時の復旧と二重実行の防止を考慮して設計してください。
 $ecc-security 認証処理の変更について、秘密情報と権限確認の扱いをレビューしてください。
@@ -20,6 +21,7 @@ $ecc-library このプロジェクトのDBマイグレーションに合う原�
 
 | 入口 | 用途・取得する原本 |
 |---|---|
+| `product-qa` | 実操作と受入検証。必要時に `product-lens`、`production-audit`、`e2e-testing` を参照 |
 | `ecc-tdd` | 言語共通の`tdd-workflow`と対象技術のテスト手順 |
 | `ecc-python` | Python実装の `python-patterns` |
 | `ecc-errors` | 失敗処理・再試行の `error-handling` |
@@ -56,3 +58,15 @@ ECCの付属SessionStartフックによる、前回要約・instinct・学習済
 Basic MemoryとCodexの会話再開は別の仕組みです。
 
 導入や更新のエラーは[導入手順の「困ったとき」](installation.md#困ったとき)で確認してください。
+
+## 納品前の実操作QA
+
+対象URL、利用者の目的、合意済みの要求、操作できるテスト環境を伝えます。既定は報告のみです。例えば「決済完了後にサービスを使える」という要求なら、完了画面、利用権の反映、再ログイン、反映されない場合の問い合わせ対応まで確認します。実課金や外部送信は明示的に許可された範囲に限ります。
+
+[Vercel Dogfood](https://github.com/vercel-labs/agent-browser) と [gstack /qa-only](https://github.com/garrytan/gstack/tree/main/qa-only) は任意です。このキットは両者を同梱・改変・自動導入しません。利用できるブラウザで検証し、操作できない経路は未検証とします。AIによる所見と実ユーザーの反応、合意との不一致と未確認の懸念を区別します。
+
+## ECCの更新経路
+
+- Linux / WSL2 の従来版は新しいリポジトリで `bash install_ecc.sh --apply` を実行すると入口が更新されます。ECC原本も更新する場合は `bash install_ecc.sh --update --apply` を使います。
+- ポータブル版は `intelliforge update --only ecc --plugin --agent codex --apply` で安定版を確認します。ホスト管理版は公式のPlugin更新後に `intelliforge setup --only ecc --agent codex --refresh-ecc --apply` を使います。Claude は codex を claude に替えます。
+- 通常の参照時は安定版を再取得しません。ポータブル版の取得済みタグ・コミットと任意原本の不足は `intelliforge kit-run ecc --agent codex -- doctor --json` で確認できます。コマンドの診断は実際のQA完了を意味しません。

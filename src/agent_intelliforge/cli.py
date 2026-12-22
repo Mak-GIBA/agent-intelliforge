@@ -134,7 +134,9 @@ def main(argv=None) -> int:
             command.add_argument("--mode", choices=("auto", "explicit"))
             command.add_argument('--migrate-legacy',action='store_true',help='Explicitly retire owned github-pm/speckit entries when installing repository-director')
         if action in ('install','update'):command.add_argument('--visual-tools',help='Opt-in UX design Remote MCP: whimsical,figma (Codex only)')
-        if action == 'setup': command.add_argument('--memory-project', help='Existing Basic Memory project; stored only in the prepared Workgraph runtime')
+        if action == 'setup':
+            command.add_argument('--refresh-ecc', action='store_true', help='Check the latest stable ECC release and replace the verified snapshot if newer')
+            command.add_argument('--memory-project', help='Existing Basic Memory project; stored only in the prepared Workgraph runtime')
         if action == 'install':
             command.add_argument('--host-managed',action='store_true',help='Prepare missing user-local tools and register through the official Git marketplace')
             command.add_argument('--all',action='store_true',help='Select all seven Plugins with --host-managed')
@@ -188,6 +190,11 @@ def main(argv=None) -> int:
             if args.memory_project is not None and (not args.memory_project.strip() or 'workgraph' not in [kit['id'] for kit in kits]):
                 raise ForgeError('--memory-project requires a nonempty project and --only workgraph selection')
             plan = setup_plan(kits, args.agent, state)
+            if args.refresh_ecc:
+                if [kit['id'] for kit in kits] != ['ecc']:
+                    raise ForgeError('--refresh-ecc requires setup --only ecc')
+                for operation in plan['operations']:
+                    operation['settings'].append('refresh ECC snapshot from latest stable release')
             if args.memory_project:
                 for operation in plan['operations']:
                     if operation['kit']=='workgraph': operation['memory_project']=args.memory_project

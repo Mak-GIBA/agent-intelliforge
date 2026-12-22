@@ -96,7 +96,7 @@ Follow a kit's link for its overview, installation, and examples. Use its ID wit
 | `ux-stack` | [Codex UX Stack](docs/en/codex-ux-stack/README.md) | Design objects, flows and editable wireframes, reconcile human edits, then verify implementation with screenshots and browser operations. Optional Whimsical/Figma MCP. |
 | `repository-director` | [Repository Director](docs/en/repository-director/README.md) | Repository policies, indexed specifications from existing code or new goals, and GitHub/GitLab collaboration. |
 | `design-research` | [Design Research](docs/en/design-research/README.md) | Compare core approaches using primary sources and experiments, reporting conditions, results, and unverified claims. |
-| `ecc` | [Codex ECC](docs/en/codex-ecc/README.md) | Keep ECC originals and read specialized Python, error-handling, and security procedures when needed. |
+| `ecc` | [Codex ECC](docs/en/codex-ecc/README.md) | Use ECC originals on demand and run product-qa for hands-on UX, acceptance and operational reviews. |
 | `office` | [Office Workbench](docs/en/codex-office/README.md) | Read and edit PDF, Word, and PowerPoint files while protecting originals and checking differences and rendering. |
 | `kotonoha` | [kotonoha and Japanese writing](docs/en/kotonoha/README.md) | Improve Japanese structure and explanations while preserving meaning and conditions. |
 | `herdr` | [Herdr](docs/en/herdr/README.md) | Open or reuse the terminal workspace associated with the working directory. |

@@ -41,9 +41,10 @@
 # Inspect: intelliforge inspect --only design-research
 # Regenerate: python tools/intelliforge/build.py
 # Kit: ecc — ECC on demand
-# Skills: ecc-library, ecc-python, ecc-errors, ecc-security, ecc-tdd
+# Skills: ecc-library, ecc-python, ecc-errors, ecc-security, ecc-tdd, product-qa
 # Source: https://github.com/affaan-m/ECC (legacy: official ecc@ecc plugin; portable: stable released tag plus recorded commit)
 # Destination: {skills_home}/ecc-*
+# Destination: {skills_home}/product-qa
 # Destination: {agent_home}/ecc-on-demand
 # Settings: owned ECC config/MCP blocks; other tools and opt-outs preserved
 # Edit: tools/ecc-on-demand/kit.json

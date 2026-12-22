@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep native ECC installed, exposing five small on-demand skill entrypoints.
+"""Keep native ECC installed, exposing small on-demand skill entrypoints.
 
 Python 3.11+, standard library only. Native Codex owns ECC's cache and updates.
 """
@@ -30,7 +30,10 @@ ENTRIES = {
     "ecc-errors": "error-handling",
     "ecc-security": "security-review",
     "ecc-library": None,
+    "product-qa": None,  # Local review workflow, optional ECC references.
 }
+FOUR_ENTRIES = ["ecc-python", "ecc-errors", "ecc-security", "ecc-library"]
+FIVE_ENTRIES = ["ecc-tdd", *FOUR_ENTRIES]
 MANAGER_DIR = "ecc-on-demand"
 MCP_SERVERS = {
     "firecrawl": {"url": "https://mcp.firecrawl.dev/v2/mcp", "startup_timeout_sec": 60},
@@ -581,9 +584,18 @@ SEARCH_TERMS = {
     "docker": ["docker", "コンテナ", "compose"],
     "security": ["security", "セキュリティ", "認証", "秘密情報"],
     "error": ["error", "errors", "エラー", "例外", "再試行"],
-    "e2e": ["e2e", "playwright", "ブラウザーテスト"],
+    "e2e": ["e2e", "playwright", "ブラウザーテスト", "リンク切れ", "画面遷移"],
+    "lens": ["ux", "利用体験", "ユーザー体験", "顧客意図"],
+    "production": ["納品前", "本番運用"],
 }
 
+
+# Common requests should surface general guidance before niche domains.
+GENERAL_SKILLS = {
+    "security": "security-review", "api": "api-design", "tdd": "tdd-workflow",
+    "production": "production-audit", "lens": "product-lens", "e2e": "e2e-testing",
+    "error": "error-handling", "docker": "docker-patterns",
+}
 
 LANGUAGE_ALIASES = {
     "python": ("python", "パイソン", "django", "pytest"),
@@ -635,14 +647,23 @@ def search_catalog(skills: list[dict], query: str, cwd: Path, limit: int = 5,
         raise ManagementError(f"Unknown language: {language}; use a supported language name")
     explicit = [s for s in skills if s["name"] == normalized.removeprefix("ecc:")]
     if explicit: return explicit
-    target = target or project_languages(cwd)
     tokens = set(re.findall(r"[a-z0-9]+", normalized))
+    if not target and tokens & {"react", "nextjs", "frontend"}:
+        target = {"typescript", "javascript"}
+    target = target or project_languages(cwd)
     if "tdd" in tokens: tokens.add("testing")
     for term, aliases in SEARCH_TERMS.items():
         if any((alias in normalized if not alias.isascii() else alias in tokens) for alias in aliases):
             tokens.add(term)
             tokens.difference_update(alias for alias in aliases if alias.isascii() and alias != term)
     tokens.update(query_languages(query))
+    preferred = {GENERAL_SKILLS[t] for t in tokens if t in GENERAL_SKILLS}
+    if target and "testing" in tokens and "tdd" not in tokens:
+        preferred.update(f"{lang}-testing" for lang in target)
+        # Include the language-neutral test workflow when no exact suite exists.
+        if not any(s["name"] in preferred for s in skills):
+            tokens.add("tdd")
+            preferred.add("tdd-workflow")
     results = []
     for skill in skills:
         languages = skill_languages(skill["name"])
@@ -651,6 +672,8 @@ def search_catalog(skills: list[dict], query: str, cwd: Path, limit: int = 5,
         description_tokens = set(re.findall(r"[a-z0-9]+", skill["description"].casefold()))
         score = 8 * len(tokens & name_tokens) + len(tokens & description_tokens)
         if score:
+            if skill["name"] in preferred:
+                score += 8
             score += 2 * len(target & languages)
             results.append({**skill, "score": score})
     return sorted(results, key=lambda s: (-s["score"], s["name"]))[:limit]
@@ -709,8 +732,10 @@ class Manager:
             raise ManagementError("Unknown ECC manager state; refusing to modify it")
         if state["config_path"] != str(self.config) or state["skills_root"] != str(self.skills_root):
             raise ManagementError("ECC manager state belongs to different config/skill paths")
-        entries = list(ENTRIES) if state["version"] == 2 else [n for n in ENTRIES if n != "ecc-tdd"]
-        if state["version"] == 2 and (state.get("entrypoints") != entries or not isinstance(state.get("python_executable"), str) or not Path(state["python_executable"]).is_absolute()):
+        entries = state.get("entrypoints") if state["version"] == 2 else FOUR_ENTRIES
+        if state["version"] == 1 and "entrypoints" in state:
+            raise ManagementError("Unexpected legacy entrypoints")
+        if state["version"] == 2 and (entries not in (FIVE_ENTRIES, list(ENTRIES)) or not isinstance(state.get("python_executable"), str) or not Path(state["python_executable"]).is_absolute()):
             raise ManagementError("Invalid ECC runtime/entrypoint state")
         allowed = {str(self.installed_script)} | {
             str(self.skills_root / name / relative)
@@ -891,7 +916,7 @@ class Manager:
             if state is None:
                 raise ManagementError("Run apply from the repository copy first")
             self.check_files(state)
-            if state["version"] != 2:
+            if state.get("entrypoints") != list(ENTRIES):
                 raise ManagementError("Update ECC entrypoints using install_ecc.sh --apply from the new repository copy")
             return {Path(path): Path(path).read_bytes() for path in state["files"]}
         files = {self.installed_script: source.read_bytes()}
@@ -912,7 +937,7 @@ class Manager:
         if state:
             self.check_files(state)
             for name in ENTRIES:
-                if name not in (state.get("entrypoints") or [n for n in ENTRIES if n != "ecc-tdd"]) and ((self.skills_root / name).exists() or (self.skills_root / name).is_symlink()):
+                if name not in (state.get("entrypoints") or FOUR_ENTRIES) and ((self.skills_root / name).exists() or (self.skills_root / name).is_symlink()):
                     raise ManagementError(f"Existing unmanaged skill; refusing to overwrite: {name}")
         else:
             for name in ENTRIES:
@@ -1045,8 +1070,8 @@ class Manager:
                 issues.append(str(error))
         entrypoint_verification = "not_checked"
         if state and not issues:
-            if state["version"] != 2:
-                issues.append("Upgrade the four-entry installation using install_ecc.sh --apply from the new repository copy")
+            if state.get("entrypoints") != list(ENTRIES):
+                issues.append("Upgrade the legacy installation using install_ecc.sh --apply from the new repository copy")
             else:
                 commands = {}
                 try:
@@ -1057,6 +1082,8 @@ class Manager:
                         expected = [state["python_executable"], "-B", str(self.installed_script)]
                         if command[:3] != expected:
                             raise ManagementError(f"Unexpected runtime binding: {name}; rerun install_ecc.sh --apply")
+                        if name == "product-qa" and not any(r["name"] == "product-lens" for r in originals):
+                            continue  # Older catalogs can still run the local review.
                         commands[name] = [*command, "--no-refresh"]
                     failures = self.codex.verify_entrypoints(commands, self.cwd)
                     issues.extend(failures)
@@ -1068,6 +1095,8 @@ class Manager:
                 "verified_saved_original_skills": sum(not original_issue(r) for r in saved["skills"]) if saved else 0,
                 "python_executable": state.get("python_executable") if state else None,
                 "entrypoint_verification": entrypoint_verification,
+                "missing_optional_qa_originals": sorted({"product-lens", "production-audit", "e2e-testing"}
+                                                        - {s["name"] for s in originals}),
                 "mcps": mcp_report, "mcp_verification": "configuration_only; startup and credentials not tested",
                 "selected_mcps": list(self.selected_mcps()), "recommended_mcps": list(RECOMMENDED_MCPS),
                 "active_skills": len(active), "active_native_ecc_skills": len(active_ecc),
@@ -1108,7 +1137,7 @@ class Manager:
             if state is None:
                 return {"status": "already_restored"}
             self.check_files(state)
-            entries = state.get("entrypoints", [n for n in ENTRIES if n != "ecc-tdd"])
+            entries = state.get("entrypoints", FOUR_ENTRIES)
             for name in entries:
                 root = self.skills_root / name
                 expected = {root / "SKILL.md", root / "agents", root / "agents/openai.yaml"}

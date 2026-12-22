@@ -54,3 +54,33 @@ class PortableEccTests(unittest.TestCase):
             (self.root/'upstream/skills/python-patterns/SKILL.md').write_text('modified')
             with self.assertRaises(ForgeError):
                 ecc_port.main(self.bundle,'codex',['resolve','tdd-workflow','--no-refresh'])
+
+    def test_refresh_only_on_request_and_reject_incomplete_release(self):
+        import shutil
+        shutil.rmtree(self.root/'upstream')
+        release = {'tag_name':'v2.2.3'}
+        def git(args, **kwargs):
+            if args[1] == 'clone':
+                for name in filter(None, fixtures.ecc.ENTRIES.values()):
+                    if name == 'error-handling' and release['tag_name']=='v3': continue
+                    path = Path(args[-1])/'skills'/name/'SKILL.md'
+                    path.parent.mkdir(parents=True)
+                    path.write_text('original')
+            return 'a'*40
+        with mock.patch.object(ecc_port,'latest_release',return_value=release) as lookup, mock.patch.object(runtime,'checked',side_effect=git):
+            required = set(filter(None,fixtures.ecc.ENTRIES.values()))
+            def prepare(refresh=False):
+                return ecc_port.prepare(self.root,'codex',required,refresh=refresh)
+            self.assertEqual(prepare(), (True,None))
+            self.assertEqual(prepare(), (False,None))
+            lookup.assert_called_once()
+            self.assertEqual(prepare(True), (False,None))
+            release['tag_name']='v3'
+            with self.assertRaises(ForgeError): prepare(True)
+            record = self.root/'upstream/INTELLIFORGE_UPSTREAM.json'
+            self.assertEqual(json.loads(record.read_text())['tag'],'v2.2.3')
+            release['tag_name']='v4'
+            changed, backup = prepare(True)
+            self.assertTrue(changed)
+            self.assertTrue(backup.is_dir())
+            self.assertEqual(json.loads(record.read_text())['tag'],'v4')

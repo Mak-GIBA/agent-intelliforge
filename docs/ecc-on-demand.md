@@ -19,7 +19,7 @@ python3 tools/ecc-on-demand/ecc_on_demand.py doctor
 ```
 
 `apply` は、Codexのユーザー設定で `plugins."ecc@ecc".enabled = false` にし、
-`~/.agents/skills/` に `ecc-tdd`、`ecc-python`、`ecc-errors`、`ecc-security`、`ecc-library` を配置します。
+`~/.agents/skills/` に `ecc-tdd`、`ecc-python`、`ecc-errors`、`ecc-security`、`ecc-library`、`product-qa` を配置します。
 管理CLIは `${CODEX_HOME:-~/.codex}/ecc-on-demand/ecc_on_demand.py` に配置します。
 設定のバックアップと管理状態も同じディレクトリに保存します。バックアップの権限は所有者のみ読み書き可能です。
 ECCの原本、Basic Memory、既存のMCP、スキル一覧の上限は変更しません。
@@ -61,7 +61,7 @@ PYTHON_BIN=/path/to/python3.11 bash install_ecc.sh --apply
 bash install_ecc.sh --doctor
 ```
 
-4入口の旧管理状態は更新時に5入口へ移行します。手動編集・未管理の同名スキルは保持して停止し、途中失敗は更新前へ戻します。
+4・5入口の旧管理状態は更新時に6入口へ移行します。手動編集・未管理の同名スキルは保持して停止し、途中失敗は更新前へ戻します。
 Pythonを移動・削除した場合は`PYTHON_BIN`で新しい実行ファイルを指定し、リポジトリの`install_ecc.sh --apply`から更新してください。
 導入済み管理CLIだけではスキルテンプレートを更新できません。
 
@@ -71,6 +71,7 @@ Pythonを移動・削除した場合は`PYTHON_BIN`で新しい実行ファイ�
 
 | 入口 | 取得する原本 |
 |---|---|
+| `product-qa` | 実操作と受入検証。必要時に `product-lens`、`production-audit`、`e2e-testing` を参照 |
 | `ecc-tdd` | 言語共通の`tdd-workflow`と対象技術のテスト手順 |
 | `ecc-python` | `python-patterns` |
 | `ecc-errors` | `error-handling` |
@@ -157,7 +158,7 @@ Basic Memoryのフック、Codexの会話履歴、Claude Code側のECC設定は�
 
 `doctor` は新しい独立app-serverのカタログを確認します。モデルに渡される一覧が省略されていないかは、
 新規セッションの診断ログでも確認してください。実行中のセッションの一覧は置き換えません。
-各入口の診断は、記載されたコマンドを実行して原本の取得まで確認します。
+各入口の診断は記載されたコマンドで原本の取得を確認します。旧版で product-lens がない場合はその取得を省略し、任意原本の不足を missing_optional_qa_originals に表示します。
 MCPについては設定だけを検証し、起動・認証・ツール実行は別途確認します。
 
 ## 検証

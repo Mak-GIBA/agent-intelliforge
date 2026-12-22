@@ -30,7 +30,7 @@ def cache(version):
  manifest=root/'.codex-plugin/plugin.json'
  manifest.parent.mkdir(parents=True,exist_ok=True)
  manifest.write_text(json.dumps({'name':'ecc','version':version}))
- for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations']:
+ for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations','product-lens']:
   folder=root/'skills'/name
   (folder/'references').mkdir(parents=True,exist_ok=True)
   (folder/'SKILL.md').write_text('---\nname: '+name+'\ndescription: '+name+'\n---\nFixture body\n')
@@ -75,10 +75,10 @@ if args[-2:]==['app-server','--stdio']:
    skills=[]
    if state.get('installed') and (override or enabled):
     root=home/'plugins/cache/ecc/ecc'/state.get('version','1.0.0')
-    for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations']:
+    for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations','product-lens']:
      skills.append({'name':'ecc:'+name,'description':name,'path':str(root/'skills'/name/'SKILL.md'),
                     'enabled':True,'pluginId':'ecc@ecc'})
-   for name in ['ecc-tdd','ecc-python','ecc-errors','ecc-security','ecc-library']:
+   for name in ['ecc-tdd','ecc-python','ecc-errors','ecc-security','ecc-library','product-qa']:
     path=pathlib.Path(state['skills_root'])/name/'SKILL.md'
     if path.is_file(): skills.append({'name':name,'path':str(path),'enabled':True})
    result={'data':[{'cwd':request['params']['cwds'][0],'skills':skills,'errors':[]}]}

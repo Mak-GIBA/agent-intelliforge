@@ -4,7 +4,7 @@
 
 [Documentation](../README.md) · [Installation](installation.md) · [Usage](usage.md) · [Choosing MCPs (Japanese)](../../codex-ecc/mcp-evaluation.md)
 
-Use ECC's specialized procedures only when the task needs them. The kit obtains ECC originals through Codex's standard Plugin system and keeps the always-visible Skills as short entry points. Python implementation, error handling, and security review have dedicated entries; search for other procedures by purpose instead of loading everything upfront.
+Use ECC's specialized procedures only when the task needs them. The kit obtains ECC originals through Codex's standard Plugin system and keeps the always-visible Skills as short entry points. [product-qa](usage.md) covers hands-on acceptance, UX and business risks. TDD, Python implementation, error handling, and security review have dedicated entries; search for other procedures by purpose instead of loading everything upfront.
 
 [install_ecc.sh](../../../install_ecc.sh) requires the full repository, including `tools/ecc-on-demand/`. No arguments previews the plan without network access; `--apply` installs and configures it.
 

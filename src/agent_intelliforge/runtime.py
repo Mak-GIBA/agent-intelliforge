@@ -143,9 +143,6 @@ def prepare_dependencies(kit, agent, home, bundle, config, state):
         except RuntimeError as error: raise ForgeError(str(error)) from error
         config['writing_runtime'] = str(home / 'dependencies/kotonoha')
         config['python'] = writing['python']
-    if identity == 'ecc':
-        from .ecc_port import prepare
-        prepare(home, agent)
     if agent == 'claude' and identity in ('ux-stack', 'design-research'):
         sdk = state / 'claude/dependencies/mxc'
         if not sdk.exists():
@@ -296,6 +293,12 @@ def diagnose(kit, agent, state, legacy=False):
             if result['writing_runtime']['status']!='READY':missing.append('writing runtime')
         for key in ('browser',):
             if config.get(key) and not Path(config[key]).is_dir(): missing.append(key)
+        if kit['id'] == 'ecc':
+            from .ecc_port import validate_originals
+            verify(home / 'upstream', owner('ecc-upstream', agent))
+            reader = load(home / 'bundle/ecc_on_demand.py', '_ecc_health')
+            validate_originals(home / 'upstream', set(filter(None, reader.ENTRIES.values())))
+            result['ecc_release'] = json.loads((home / 'upstream/INTELLIFORGE_UPSTREAM.json').read_text(encoding='utf-8'))
         if kit['id'] == 'kotonoha': verify(home / 'upstream', owner('yomiyasu-upstream', agent))
         if config.get('method') == 'plugin':
             result['host_cli'] = bool(shutil.which(agent))
@@ -435,6 +438,12 @@ def _portable_action(root, kits, plan, args, state):
                     from .native_setup import prepare_memory
                     prepare_memory(home, config)
                 if getattr(args, 'mode', None): config['mode'] = args.mode
+                if kit['id'] == 'ecc':
+                    from .ecc_port import prepare
+                    reader = load(bundle / 'ecc_on_demand.py', '_ecc_install')
+                    upstream_changed, upstream_backup = prepare(
+                        home, agent, set(filter(None, reader.ENTRIES.values())),
+                        refresh=args.action == 'update' or getattr(args, 'refresh_ecc', False))
                 prepare_dependencies(kit, agent, home, bundle, config, state)
                 if kit['id'] == 'workgraph':
                     policy = Path(config['policy']) / 'config.json'
@@ -481,7 +490,8 @@ def _portable_action(root, kits, plan, args, state):
                     remove_tree(market_target, owner('marketplace', agent))
                     if market_backup: market_backup.rename(market_target)
                 if upstream_changed:
-                    remove_tree(home / 'upstream', owner('yomiyasu-upstream', agent))
+                    upstream_owner = 'ecc-upstream' if kit['id'] == 'ecc' else 'yomiyasu-upstream'
+                    remove_tree(home / 'upstream', owner(upstream_owner, agent))
                     if upstream_backup: upstream_backup.rename(home / 'upstream')
                 for target, saved in reversed(skill_backups):
                     remove_tree(target, owner(target.name, agent))

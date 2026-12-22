@@ -13,7 +13,7 @@ python3 tools/ecc-on-demand/ecc_on_demand.py apply
 python3 tools/ecc-on-demand/ecc_on_demand.py doctor
 ```
 
-`apply` sets `plugins."ecc@ecc".enabled = false` and places `ecc-tdd`, `ecc-python`, `ecc-errors`, `ecc-security`, and `ecc-library` under `~/.agents/skills/`. The CLI, state, and owner-only configuration backups live in `${CODEX_HOME:-~/.codex}/ecc-on-demand/`. Originals, Basic Memory, existing MCPs, and Skill-list limits are unchanged.
+`apply` sets `plugins."ecc@ecc".enabled = false` and places `ecc-tdd`, `ecc-python`, `ecc-errors`, `ecc-security`, `ecc-library`, and `product-qa` under `~/.agents/skills/`. The CLI, state, and owner-only configuration backups live in `${CODEX_HOME:-~/.codex}/ecc-on-demand/`. Originals, Basic Memory, existing MCPs, and Skill-list limits are unchanged.
 
 First-time defaults add Firecrawl and Chrome DevTools independently. Existing same-name settings, disabled entries, and the old `context7-mcp` connection remain intact. Chrome DevTools needs Node.js, `npx`, and a usable browser; GitHub uses an existing official integration or `gh`.
 
@@ -34,6 +34,7 @@ Put `--codex-home PATH`, `--skills-root PATH`, and `--cwd PATH` before the subco
 
 | Entry | Original |
 |---|---|
+| `product-qa` | Hands-on acceptance review with optional `product-lens`, `production-audit` and `e2e-testing` references |
 | `ecc-tdd` | Language-neutral `tdd-workflow` and relevant testing guidance |
 | `ecc-python` | `python-patterns` |
 | `ecc-errors` | `error-handling` |
@@ -85,7 +86,7 @@ Tests use isolated configuration and originals to cover reapplication, conflicts
 
 Management requires Python 3.11+, independently of the project's programming language. The installer selects `PYTHON_BIN`, the recorded interpreter, then `python3`, validates it, and embeds its absolute path in the installed entry commands. Venv paths are retained. If the runtime is missing, select a replacement with `PYTHON_BIN=/path/to/python3.11 bash install_ecc.sh --apply`; the system Python is not changed.
 
-Updates migrate owned four-entry installations to five entries while preserving backups, MCP settings, and saved selections. Modified or unowned entries block migration; partial failures roll back. Refresh templates from the repository installer, not the installed manager alone. Diagnosis executes the installed commands and verifies original-document resolution.
+Updates migrate owned four- and five-entry installations to six entries while preserving backups, MCP settings, and saved selections. Modified or unowned entries block migration; partial failures roll back. Refresh templates from the repository installer, not the installed manager alone. Diagnosis executes the installed commands and verifies original-document resolution.
 
 `ecc-tdd` can be selected automatically for feature implementation, bug fixes, and refactoring. It reads `tdd-workflow` and relevant language testing originals, checks an expected failing test, implements the minimal fix, then reruns tests after refactoring. Higher-priority instructions and project coverage criteria take precedence. Documentation-only tasks do not trigger it.
 
@@ -105,4 +106,4 @@ python3 tools/ecc-on-demand/ecc_on_demand.py resolve tdd-workflow --no-refresh -
 
 `refresh` only reconciles owned metadata; it never installs or upgrades ECC, enables the plugin, or changes MCP settings. `--dry-run` verifies the authoritative inventory without saving it. `--no-refresh` restricts queries to the saved inventory and is required for Plan/read-only work. `doctor` audits all originals without refreshing, including its child entrypoint checks. Native Codex may fetch its own metadata while listing skills; these operations do not start a model conversation.
 
-Older snapshots remain readable and migrate after successful reconciliation. Update the management CLI and entry templates with `install_ecc.sh --apply` from the repository. Portable/plugin installations retain their immutable released upstream snapshot; they do not follow native caches, and `--no-refresh` is accepted without changing that policy.
+Older snapshots remain readable and migrate after successful reconciliation. Update the management CLI and entry templates with `install_ecc.sh --apply` from the repository. Portable/plugin installations retain their released upstream snapshot between [explicit updates](codex-ecc/usage.md#updating-ecc); they do not follow native caches, and `--no-refresh` is accepted without changing that policy.
