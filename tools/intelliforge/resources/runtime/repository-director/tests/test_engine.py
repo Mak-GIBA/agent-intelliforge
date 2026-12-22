@@ -53,6 +53,24 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(repository.initialize(self.root,'auto','delegate',True,'codex')['changes'],[])
         self.assertEqual(self.files(),before)
 
+    def test_qa_handoff_is_reusable_without_extra_documents(self):
+        for mode, agent in [('new','codex'), ('existing','claude')]:
+            with self.subTest(mode=mode):
+                root = self.root/mode
+                root.mkdir()
+                repository.initialize(root,mode,'dialogue',True,agent)
+                guide = (root/'AGENTS.md').read_text(encoding='utf-8')
+                for item in ('ecc-tdd','product-qa','未検証','引き継ぎ'):
+                    self.assertIn(item, guide)
+                doc = root/'docs/development.md'
+                draft = doc.read_text(encoding='utf-8')
+                for item in ('受入検証','期待結果','権限','再開'):
+                    self.assertIn(item, draft)
+                self.assertEqual(len(list((root/'docs').iterdir())),3)
+                doc.write_text('Team procedure',encoding='utf-8')
+                repository.initialize(root,mode,'dialogue',True,agent)
+                self.assertEqual(doc.read_text(encoding='utf-8'),'Team procedure')
+
     def test_purpose_table_starts_empty_and_preserves_confirmed_rows(self):
         for mode, approach in [('new', 'dialogue'), ('existing', 'delegate')]:
             with self.subTest(mode=mode):
