@@ -20,7 +20,7 @@ import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 BEGIN = '<!-- repository-director:begin -->'
 END = '<!-- repository-director:end -->'
 DRAFT = '<!-- repository-director:draft -->'
@@ -182,6 +182,13 @@ def draft(role: str, facts: dict, approach: str) -> str:
     title, headings = sections[group]
     body = '# ' + title + '\n\n' + DRAFT + '\n\n' + '\n\n'.join('## ' + heading for heading in headings) + '\n'
 
+    if group == 'development':
+        body += (
+            '\n## 受入検証と引き継ぎ\n\n'
+            '<!-- 代表的な操作を選び、要求・設計への参照、環境と権限、テストデータの準備、操作・期待結果、失敗時の確認先と復旧手順を記す。'
+            '専用Skillなしでも再現できる手順にする。作業ごとの証跡、未検証の理由、再開地点は既存のPR等に残す。秘密値は書かない。 -->\n'
+        )
+
     if group == 'purpose':
         body += (
             '\n## 要求と実現上の課題\n\n'
@@ -207,6 +214,13 @@ DESIGN_GUIDE = """## 設計と実装の原則
 - レビューでは「各変更はどの要求に必要か」「もっと素直に書けないか」を問い、設計原則から外れる場合は理由を示す。
 """
 
+
+QA_GUIDE = """## 検証と引き継ぎ
+
+- 実装時は対象のテストを選び、Engineering Stack が利用できれば ecc-tdd などの専門手順を使う。利用者・運用者の操作が変わるときは product-qa で要求と実際の結果、使いやすさ、事業上の見落としを確認する。未導入なら開発文書の手順で確認する。
+- 主要な操作は要求から実装・テスト・受入手順までたどれるようにする。後任が同じ環境と権限で再現できるか確かめる。
+- 引き継ぎには対象の版、検証結果と証跡、未検証の理由、次に試す操作と判断が必要な点を残す。顧客意図の推測を確定事項にしない。秘密値や個人情報は含めない。
+"""
 
 def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, documents=(), index_path=None) -> dict:
     facts = inspect(root)
@@ -256,7 +270,7 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     readme_nav = nav if facts['index'] == 'README.md' else '## ドキュメント\n\n[文書索引](' + facts['index'] + ')\n'
     guides = {
         'README.md': readme_nav + '\n開発時のルールは[AGENTS](AGENTS.md)を参照してください。\n',
-        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n\n' + DESIGN_GUIDE,
+        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n\n' + DESIGN_GUIDE + '\n' + QA_GUIDE,
         **({'CLAUDE.md': '開発の共通方針は [AGENTS.md](AGENTS.md) を参照してください。\n'} if agent == 'claude' or (root / 'CLAUDE.md').exists() else {}),
     }
     for filename, text in guides.items():

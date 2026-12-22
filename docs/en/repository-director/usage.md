@@ -44,6 +44,12 @@ Priority applies to the obstacle. High means a key request is blocked, medium me
 Ask for goals, requirements, architecture and verification for new work. During implementation, read the relevant documents, make the requested changes and checks, and update affected documentation.
 Use research when technical uncertainty matters, rather than for every change. Small changes do not regenerate the document set.
 
+## Acceptance and handoff
+
+Use [ECC](../codex-ecc/usage.md) entries such as `ecc-tdd` for implementation and `product-qa` for changed user journeys or delivery reviews when available. Keep reproducible steps in the development guide so another maintainer can work without these Skills or chat history. Link the agreed outcome to its execution path and test procedure. Reinitializing preserves existing content, so update missing guidance in place.
+
+Record the tested revision, environment, evidence, unverified paths and next action in the existing handoff channel. For example, after verifying access following checkout, identify any untested notification delay and explain how to retry safely in staging.
+
 ## Delegate work through review and merge
 
 Ask in plain language: “Use a task branch, implement and test the change, commit, push and open a PR.

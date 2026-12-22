@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "id": "ecc",
-  "name": "ECC on demand",
-  "version": "1.2.0",
+  "name": "Engineering Stack",
+  "version": "1.4.0",
   "legacy": {
-    "script": "install_ecc.sh",
+    "script": "install_engineering_stack.sh",
     "actions": {
       "install": [
         "--apply"
@@ -51,12 +51,25 @@
       "name": "ecc-tdd",
       "source": "tools/ecc-on-demand/skills/ecc-tdd",
       "assembled": false
+    },
+    {
+      "name": "product-qa",
+      "source": "tools/ecc-on-demand/skills/product-qa",
+      "assembled": false
     }
   ],
   "sources": [
     {
       "url": "https://github.com/affaan-m/ECC",
       "revision": "legacy: official ecc@ecc plugin; portable: stable released tag plus recorded commit"
+    },
+    {
+      "url": "https://github.com/garrytan/gstack",
+      "revision": "QA Only v1.113.1.0"
+    },
+    {
+      "url": "https://github.com/vercel-labs/agent-browser",
+      "revision": "Dogfood v0.45.1"
     }
   ],
   "dependencies": [
@@ -67,26 +80,33 @@
     {
       "name": "selected optional MCP tools",
       "condition": "when this kit/feature is selected"
+    },
+    {
+      "name": "agent-browser or gstack browse",
+      "condition": "optional native browser tools; bundled QA guides can use an existing browser"
     }
   ],
   "destinations": [
     "{skills_home}/ecc-*",
+    "{skills_home}/product-qa",
     "{agent_home}/ecc-on-demand"
   ],
   "settings": [
-    "owned ECC config/MCP blocks; other tools and opt-outs preserved"
+    "owned ECC config/MCP blocks; other tools and opt-outs preserved",
+    "bundled QA Only and Dogfood originals on demand; no global provider registration"
   ],
   "plugin": {
     "name": "ecc",
     "enabled": true,
     "codex": "optional",
     "claude": "experimental",
-    "runtime": "intelliforge kit-run ecc"
+    "runtime": "intelliforge kit-run engineering-stack"
   },
   "editable_sources": [
     "tools/ecc-on-demand"
   ],
-  "compatibility": "Existing commands and result fields remain supported. Native catalogs reconcile verified updates; portable originals remain a fixed released snapshot.",
+  "compatibility": "Existing commands and result fields remain supported. Native catalogs reconcile verified updates; portable originals stay pinned between explicit release updates.",
   "package_version": "0.4.0",
-  "version_kind": "local kit version; upstream versions are resolved and recorded separately"
+  "version_kind": "local kit version; upstream versions are resolved and recorded separately",
+  "public_id": "engineering-stack"
 }

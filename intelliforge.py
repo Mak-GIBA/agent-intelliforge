@@ -40,14 +40,17 @@
 # Edit: tools/design-research/kit.json
 # Inspect: intelliforge inspect --only design-research
 # Regenerate: python tools/intelliforge/build.py
-# Kit: ecc — ECC on demand
-# Skills: ecc-library, ecc-python, ecc-errors, ecc-security, ecc-tdd
+# Kit: engineering-stack — Engineering Stack
+# Skills: ecc-library, ecc-python, ecc-errors, ecc-security, ecc-tdd, product-qa
 # Source: https://github.com/affaan-m/ECC (legacy: official ecc@ecc plugin; portable: stable released tag plus recorded commit)
+# Source: https://github.com/garrytan/gstack (QA Only v1.113.1.0)
+# Source: https://github.com/vercel-labs/agent-browser (Dogfood v0.45.1)
 # Destination: {skills_home}/ecc-*
+# Destination: {skills_home}/product-qa
 # Destination: {agent_home}/ecc-on-demand
-# Settings: owned ECC config/MCP blocks; other tools and opt-outs preserved
+# Settings: owned ECC config/MCP blocks; other tools and opt-outs preserved; bundled QA Only and Dogfood originals on demand; no global provider registration
 # Edit: tools/ecc-on-demand/kit.json
-# Inspect: intelliforge inspect --only ecc
+# Inspect: intelliforge inspect --only engineering-stack
 # Regenerate: python tools/intelliforge/build.py
 # Kit: office — Office Workbench
 # Skills: office-workbench

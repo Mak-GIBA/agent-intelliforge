@@ -112,7 +112,7 @@ intelliforge install --only kotonoha --apply
 | `ux-stack` | [Codex UX Stack](docs/codex-ux-stack/README.md) | 対象と操作を中心に画面を設計し、実装、画像付きレビュー、ブラウザーでの操作確認を進める。 |
 | `repository-director` | [Repository Director](docs/repository-director/README.md) | 新規・既存コードの上流文書と運営方針を整え、GitHub/GitLabで開発を進める。 |
 | `design-research` | [Design Research](docs/design-research/README.md) | コアロジックの方式を一次資料と実験で比較し、条件・結果・未検証事項を報告にまとめる。 |
-| `ecc` | [Codex ECC](docs/codex-ecc/README.md) | ECCの原本を保持し、Python実装、エラー処理、安全性レビューなどの手順を必要なときに読む。 |
+| `engineering-stack` | [Engineering Stack](docs/codex-ecc/README.md) | ECC原本を必要時に読み、product-qaで実操作・UX・要求とのずれ・事業運用上の懸念を確認する。 |
 | `office` | [Office Workbench](docs/codex-office/README.md) | PDF・Word・PowerPointを読み、原本を保護しながら編集と差分・描画の確認を行う。 |
 | `kotonoha` | [kotonohaと日本語執筆](docs/kotonoha/README.md) | 意味と条件を保って日本語を整え、段落の論旨や仕組みが伝わる説明にする。 |
 | `herdr` | [Herdr](docs/herdr/README.md) | 作業ディレクトリに対応するターミナルworkspaceを開き、既存workspaceを再利用する。 |
@@ -253,7 +253,7 @@ WSLを起動し直し、Linux側で`free -h`と`swapon --show`を確認してく
 
 ルートの`install_*.sh`は従来の導入入口です。共通CLIは`src/agent_intelliforge/`、正本とキット定義は`tools/`で管理します。生成するPluginは`plugins/`、利用ガイドと評価資料は`docs/`、回帰テストは`tests/`にあります。
 生成資材を直接編集せず、正本を直して再生成します。[配布資材の編集と検証](docs/cross-platform-development.md)に手順をまとめています。
-一括インストーラー、Workgraph、Codex ECCはリポジトリ一式で使います。それ以外のキットは個別スクリプト単体でも使えます。
+一括インストーラー、Workgraph、Engineering Stackはリポジトリ一式で使います。それ以外のキットは個別スクリプト単体でも使えます。
 Design ResearchとRepository Directorは固定版ベースを取得・照合して組み立てるため、オフライン利用には[個別の準備](docs/design-research/installation.md#組み立てとオフライン利用)が必要です。
 
 このリポジトリは、独自の作業手順と導入・管理ツールを、外部のSkill・Plugin・CLIと組み合わせています。

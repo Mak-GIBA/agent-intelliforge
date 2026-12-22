@@ -1,6 +1,6 @@
 ---
 name: ecc-library
-description: API・テスト・DB・Dockerなどの作業で必要なECC専門スキルを検索して参照する。
+description: API・テスト・DB・Dockerなどの作業で必要なECC専門スキルを検索して参照する。実利用・受入検証はproduct-qaを優先する。
 ---
 
 ECCの専門スキルを必要時に探す入口。React・Cloudflare・GitHub・記憶管理は既存の専門スキルを優先する。

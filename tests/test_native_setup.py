@@ -31,6 +31,50 @@ class NativeSetupTests(unittest.TestCase):
             code = cli.main(['setup', '--state-dir', str(self.state), *options])
         return code, output.getvalue(), error.getvalue()
 
+
+    def test_ecc_setup_refresh_and_rollback(self):
+        from agent_intelliforge import ecc_port
+        release = {'tag_name': 'v2.2.3'}
+
+        def git(args, **kwargs):
+            if args[1] == 'clone':
+                for name in ('python-patterns','error-handling','security-review','tdd-workflow','product-lens'):
+                    path = Path(args[-1])/'skills'/name/'SKILL.md'
+                    path.parent.mkdir(parents=True)
+                    path.write_text('---\nname: '+name+'\ndescription: Test\n---\nbody', encoding='utf-8')
+            return 'b'*40
+
+        with patch.object(ecc_port, 'latest_release', return_value=release) as lookup, patch.object(runtime, 'checked', side_effect=git):
+            for agent in ('codex','claude'):
+                opts = ['--only','ecc','--agent',agent]
+                release['tag_name'] = 'v2.2.3'
+                lookup.reset_mock()
+                self.assertEqual(self.setup_cli(*opts, '--refresh-ecc')[0], 0)
+                lookup.assert_not_called()
+                for _ in range(2):
+                    code, _, error = self.setup_cli(*opts, '--apply')
+                    self.assertEqual(code, 0, error)
+                lookup.assert_called_once()
+                home = self.state/agent/'ecc'
+                record = home/'upstream/INTELLIFORGE_UPSTREAM.json'
+                release['tag_name'] = 'v3'
+                with patch.object(runtime, 'prepare_dependencies', side_effect=ValueError('fixture failure')):
+                    self.assertNotEqual(self.setup_cli(*opts,'--refresh-ecc','--apply')[0], 0)
+                self.assertEqual(json.loads(record.read_text())['tag'], 'v2.2.3')
+                self.assertEqual(self.setup_cli(*opts,'--refresh-ecc','--apply')[0], 0)
+                self.assertEqual(json.loads(record.read_text())['tag'], 'v3')
+                text = (ROOT/'plugins'/agent/'ecc/skills/product-qa/SKILL.md').read_text(encoding='utf-8')
+                command = text.split('`')[1].split()
+                self.assertEqual(command[:5], ['intelliforge','kit-run','engineering-stack','--agent',agent])
+                with patch.dict(os.environ, {'INTELLIFORGE_STATE_DIR':str(self.state)}), contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(cli.main(command[1:]+['--no-refresh']), 0)
+                self.assertEqual(json.loads(output.getvalue())['name'], 'product-lens')
+                for provider in ('qa-only','dogfood'):
+                    with contextlib.redirect_stdout(io.StringIO()) as output:
+                        runtime.kit_run('ecc',agent,['resolve',provider,'--json','--no-refresh'],self.state)
+                    original = Path(json.loads(output.getvalue())['path'])
+                    self.assertIn('name: '+provider, original.read_text(encoding='utf-8'))
+
     def test_preview_has_no_files_or_host_processes(self):
         with patch.object(subprocess, 'run', side_effect=AssertionError('preview process')), patch.object(subprocess, 'call', side_effect=AssertionError('preview process')):
             code, output, error = self.setup_cli('--agent', 'both', '--only', 'repository-director', '--json')

@@ -1,12 +1,14 @@
-# Read Codex ECC Skills on demand
+# Engineering Stack
 
 **English** | [日本語](../../codex-ecc/README.md)
 
 [Documentation](../README.md) · [Installation](installation.md) · [Usage](usage.md) · [Choosing MCPs (Japanese)](../../codex-ecc/mcp-evaluation.md)
 
-Use ECC's specialized procedures only when the task needs them. The kit obtains ECC originals through Codex's standard Plugin system and keeps the always-visible Skills as short entry points. Python implementation, error handling, and security review have dedicated entries; search for other procedures by purpose instead of loading everything upfront.
+Use `bash install_all.sh --only engineering-stack --apply` for ECC and the bundled gstack QA Only and Vercel Dogfood originals. The previous `--only ecc` and `install_ecc.sh` routes are aliases. Host Plugin IDs and state paths retain `ecc` to reuse existing registrations.
 
-[install_ecc.sh](../../../install_ecc.sh) requires the full repository, including `tools/ecc-on-demand/`. No arguments previews the plan without network access; `--apply` installs and configures it.
+Use ECC's specialized procedures only when the task needs them. The kit obtains ECC originals through Codex's standard Plugin system and keeps the always-visible Skills as short entry points. [product-qa](usage.md) covers hands-on acceptance, UX and business risks. TDD, Python implementation, error handling, and security review have dedicated entries; search for other procedures by purpose instead of loading everything upfront.
+
+[install_engineering_stack.sh](../../../install_engineering_stack.sh) requires the full repository, including `tools/ecc-on-demand/`. No arguments previews the plan without network access; `--apply` installs and configures it.
 
 ## Components
 

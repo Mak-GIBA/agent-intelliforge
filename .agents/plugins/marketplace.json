@@ -42,7 +42,7 @@
         "source": "local",
         "path": "./plugins/codex/ecc"
       },
-      "description": "ECC on demand"
+      "description": "Engineering Stack"
     },
     {
       "name": "office",

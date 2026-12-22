@@ -18,9 +18,9 @@ Codex、Python、Git自体のインストールは行いません。以下はリ
 **引数なしは、通信・設定変更をしない予定表示です。**
 
 ```bash
-bash install_ecc.sh
-bash install_ecc.sh --apply
-bash install_ecc.sh --doctor
+bash install_engineering_stack.sh
+bash install_engineering_stack.sh --apply
+bash install_engineering_stack.sh --doctor
 ```
 
 適用では、ローカルの設定と同名スキルを確認した後、CodexからECCの登録・導入状態を取得します。
@@ -28,7 +28,7 @@ bash install_ecc.sh --doctor
 導入済みなら、その原本を再利用します。通常適用では明示的なマーケットプレイス更新を実行しません。
 取得する版とキャッシュはCodexが管理します。
 
-その後、ECCの有効設定を`false`にし、入口5件と管理CLIを配置して診断します。
+その後、ECCの有効設定を`false`にし、入口6件と管理CLIを配置して診断します。
 初回の既定では、独立したMCPとしてFirecrawlとChrome DevToolsを追加します。
 同名の既存設定（無効設定を含む）とContext7の旧名`context7-mcp`はそのまま保持し、重複登録しません。
 フックを自動承認するオプションは使用しません。
@@ -53,10 +53,10 @@ Firecrawlは[公式のキー不要接続](https://github.com/firecrawl/firecrawl
 
 ```bash
 # まず通信・変更なしで予定を確認する
-bash install_ecc.sh --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --mcps recommended,browser,cloudflare
 # 初回適用、または適用済み環境の更新時に選択を指定する
-bash install_ecc.sh --apply --mcps recommended,browser,cloudflare
-bash install_ecc.sh --update --apply --mcps research
+bash install_engineering_stack.sh --apply --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --update --apply --mcps research
 ```
 
 名前は`firecrawl`、`context7`、`playwright`、`chrome-devtools`、`parallel-search`、`cloudflare-docs`、
@@ -112,7 +112,7 @@ GitHubは既存の公式連携または`gh`を使用します。Jira・Confluenc
 |---|---|
 | ECC原本 | Codex標準プラグインのキャッシュ。パスは固定しない |
 | 有効設定 | Codexの `config.toml` に `[plugins."ecc@ecc"]` の `enabled = false` |
-| 入口5件 | スキル配置先の `ecc-tdd`、`ecc-python`、`ecc-errors`、`ecc-security`、`ecc-library` |
+| 入口6件 | スキル配置先の `ecc-tdd`、`ecc-python`、`ecc-errors`、`ecc-security`、`ecc-library`、`product-qa` |
 | 管理CLI・状態 | Codex設定先の `ecc-on-demand/` |
 | 設定バックアップ | 同ディレクトリの `config.before-ecc-on-demand.<識別子>.toml`。所有者のみ読み書き可能 |
 
@@ -131,8 +131,8 @@ ECC設定がインラインテーブルやドット区切りのキーで書か�
 ## 更新・再実行
 
 ```bash
-bash install_ecc.sh --update
-bash install_ecc.sh --update --apply
+bash install_engineering_stack.sh --update
+bash install_engineering_stack.sh --update --apply
 ```
 
 更新はCodex標準の `plugin marketplace upgrade ecc` と `plugin add ecc@ecc` を使い、
@@ -149,8 +149,8 @@ bash install_ecc.sh --update --apply
 ## 復元
 
 ```bash
-bash install_ecc.sh --restore
-bash install_ecc.sh --restore --apply
+bash install_engineering_stack.sh --restore
+bash install_engineering_stack.sh --restore --apply
 ```
 
 導入済みだったECCは、最初に記録した有効値へ戻します。有効だった場合は一括スキル登録や起動フックも再開されます。
@@ -172,6 +172,6 @@ ECC本体やマーケットプレイスの削除、フックの信頼状態の�
 | ECC更新後に原本の照合一覧が古くなった | 通常の参照で正式更新を確認して自動同期する。明示的な確認・同期は[管理CLIの`refresh`](../ecc-on-demand.md)を使う |
 | 原本が欠けている | `--doctor` で原因を確認し、管理導入済みなら `--update --apply` で標準の再取得を試す |
 
-Pythonの選択、旧4入口からの移行、多言語TDDの使い方は[管理CLIのガイド](../ecc-on-demand.md)を参照してください。
+Pythonの選択、旧4・5入口からの移行、多言語TDDの使い方は[管理CLIのガイド](../ecc-on-demand.md)を参照してください。
 
 起動環境と多言語TDDの確認結果は[検証記録](tdd-validation.md)を参照してください。

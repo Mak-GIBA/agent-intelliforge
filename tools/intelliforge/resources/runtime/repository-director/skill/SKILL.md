@@ -4,7 +4,7 @@ description: >-
   Define repository policies, document existing code or new requirements, maintain
   AGENTS/README and indexed specifications, and manage GitHub/GitLab Issues and PRs/MRs.
   Use for 「既存コードから仕様書とAGENTSを整えて」「運営方針を決めて」「設計原則を決めて」「既存の処理をシンプルにして」,
-  documentation maintenance, PR/MR requests, or progress/priorities/blockers when
+  QA handoffs, documentation maintenance, PR/MR requests, or progress/priorities/blockers when
   repository management is the target. In an initialized repository, follow its
   policy during development. Not for ordinary prose or a GitHub link cited only as a source.
 ---
@@ -44,6 +44,11 @@ GitHubの階層・Projects固有の機能をGitLabにも存在すると仮定し
 方針の設定・更新では [policy.md](references/policy.md) に従い、対象のAGENTSに設計原則と確認方法を残す。
 設計原則だけの依頼では必要な箇所だけを更新する。実装・レビュー時は対象の原則を読み、変更を要求と検証に結び付ける。
 既存処理の簡素化では [workflow.md](references/workflow.md) に従い、振る舞いを保ちながら入口から結果まで追いやすくする。
+
+## 検証と引き継ぎを前提に構成する
+
+設計時から、後任の人や別のエージェントが会話履歴なしで、合意した要求から実行経路、テスト、実際の利用結果まで追える構成を選ぶ。代表操作を一つ選び、必要なデータを準備し、結果と失敗箇所を確かめ、再試行できるかを点検する。
+実装ではEngineering Stack のECC専門手順、受入確認では `product-qa` を使う。[検証と引き継ぎ](references/workflow.md#検証と引き継ぎ)に従い、再現方法と今回の結果を分ける。文書整備だけの依頼では手順の整備に絞る。
 
 ## 開発からレビューと取り込みへつなぐ
 

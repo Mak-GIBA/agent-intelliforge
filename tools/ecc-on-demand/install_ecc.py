@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install native ECC and configure its five on-demand entrypoints."""
+"""Install Engineering Stack with ECC, gstack QA Only and Vercel Dogfood."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from ecc_on_demand import (OWNER, PLUGIN, ENTRIES, MCP_SERVERS, MCP_PRESETS, RECOMMENDED_MCPS, MCP_SELECTION_BASIS, Codex, Manager, ManagementError,
+from ecc_on_demand import (OWNER, PLUGIN, ENTRIES, qa_sources, MCP_SERVERS, MCP_PRESETS, RECOMMENDED_MCPS, MCP_SELECTION_BASIS, Codex, Manager, ManagementError,
                            atomic_write, config_value, digest, edit_enabled, official_source)
 
 SOURCE = "affaan-m/ECC"
@@ -114,7 +114,7 @@ class Installer:
         steps = {
             "install": ["Inspect native ECC marketplace and plugin inventory",
                         "Register affaan-m/ECC if absent; install ecc@ecc if absent",
-                        "Disable native ECC and install/update five entrypoints",
+                        "Disable native ECC and install/update managed entrypoints",
                         "Add missing selected MCPs; preserve existing connections and disabled settings", "Run doctor"],
             "update": ["Refresh the ECC marketplace and native plugin", "Keep ECC disabled",
                        "Update managed CLI/entrypoints and add missing selected MCPs; run doctor"],
@@ -122,6 +122,7 @@ class Installer:
         }
         return {"status": "planned", "action": action, "steps": steps[action],
                 "codex_home": str(self.manager.home), "skills_root": str(self.manager.skills_root),
+                "qa_sources": qa_sources(self.manager.directory),
                 "entrypoints": list(ENTRIES), "native_inventory": "not_queried_in_offline_preview",
                 "recommended_mcps": list(RECOMMENDED_MCPS),
                 "selected_mcps": list(self.manager.selected_mcps(self.mcps)),

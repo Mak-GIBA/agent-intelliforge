@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep native ECC installed, exposing five small on-demand skill entrypoints.
+"""Keep native ECC installed, exposing small on-demand skill entrypoints.
 
 Python 3.11+, standard library only. Native Codex owns ECC's cache and updates.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import selectors
 import shlex
+import shutil
 from agent_intelliforge import subprocess_bridge as subprocess
 import sys
 import tempfile
@@ -30,7 +31,10 @@ ENTRIES = {
     "ecc-errors": "error-handling",
     "ecc-security": "security-review",
     "ecc-library": None,
+    "product-qa": None,  # Local review workflow, optional ECC references.
 }
+FOUR_ENTRIES = ["ecc-python", "ecc-errors", "ecc-security", "ecc-library"]
+FIVE_ENTRIES = ["ecc-tdd", *FOUR_ENTRIES]
 MANAGER_DIR = "ecc-on-demand"
 MCP_SERVERS = {
     "firecrawl": {"url": "https://mcp.firecrawl.dev/v2/mcp", "startup_timeout_sec": 60},
@@ -130,7 +134,7 @@ class CatalogError(ManagementError):
     def detail(self):
         return {"code": self.code, "message": str(self),
                 **({"target": self.target} if self.target else {}),
-                "recovery": "Use refresh --dry-run, then refresh; use install_ecc.sh --apply for managed installation changes"}
+                "recovery": "Use refresh --dry-run, then refresh; use install_engineering_stack.sh --apply for managed installation changes"}
 
 
 def official_source(source: dict) -> bool:
@@ -159,6 +163,66 @@ def source_bytes(path: Path, root: Path) -> bytes:
     if not path.is_file():
         raise CatalogError("source_missing", "ECC original is missing")
     return path.read_bytes()
+
+
+# Pinned data only. Never run a provider installer or register its other skills.
+QA_SOURCES = {
+    "qa-only": ("gstack", "qa-only", "garrytan/gstack", "v1.113.1.0", "5f8995cc2232539f9e991e1f7c05064f63d2663a"),
+    "dogfood": ("agent-browser", "skill-data/dogfood", "vercel-labs/agent-browser", "v0.45.1", "d0f06133e8e30f699c6ac7d435e4dd04c899beea"),
+}
+QA_FILES = {
+    "agent-browser/LICENSE": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff",
+    "agent-browser/skill-data/dogfood/SKILL.md": "83afc0f6ce5598ae56ab06c7e18090d6769ec0a9a2abb3a12df240a81c77ed02",
+    "agent-browser/skill-data/dogfood/references/issue-taxonomy.md": "dee7e925f7fe001903de6cc14f9656bcda90d069bbf65a2273f22202efebba09",
+    "agent-browser/skill-data/dogfood/templates/dogfood-report-template.md": "55eef9286e32e595dcfca30db76352e9f1d149a78b60b54644eb701072364f35",
+    "gstack/LICENSE": "e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8b198c",
+    "gstack/browse/sections/command-list.md": "0927261de73274cc65352dfde4f0f9e4cbe71de88164dd4c7e39c83dfa5f5d49",
+    "gstack/qa/references/issue-taxonomy.md": "4fb9f82c98007bf3aaed0f87538075ba7fb6c065699b92ede7b3ed2691bbb592",
+    "gstack/qa/references/worst-case-values.md": "6727b3ba932010efdbb593379a3acff447cf68140471c60cb7290070a10acd7a",
+    "gstack/qa/sections/browser-setup.md": "2fa0a963cd3978b1b44573658861819f77e82c2b42920c77e5a016e1a9d66faf",
+    "gstack/qa/sections/browser-verify.md": "055edf61b7a835a6a9d11090a3fca0e7b792ba5bf9c5bc78fb49eb26c2a7d9b2",
+    "gstack/qa/sections/qa-patterns.md": "e5d6d8664748e3ed8e4f05d5ff8b552bb545107a9f13dfead28de08579f085a5",
+    "gstack/qa/sections/scope.md": "dc4d1a3b6e7f90a5555860bf3cbafa47dc623a7f295428cde8a5de2043b8e245",
+    "gstack/qa/sections/system-functional.md": "89e6677824be0a61b8e7843c7ec56826418094b64db4874ce8ed8187c818e0b7",
+    "gstack/qa/sections/worst-case.md": "a3c9c7c3305e82aee74f67433dacda995e6936a0a5479f9fa9386eb5d2220afa",
+    "gstack/qa/templates/functional-report-template.md": "4523947bfc0cb521adefbfd7caeb1b6ed34e6ba3d2e6a950e15da1a4d41b4ed2",
+    "gstack/qa/templates/qa-report-template.md": "896fca3ec1f98de9515642f3c0a2da41ea07dd57cff6b17be935c56bc7368aa4",
+    "gstack/qa-only/SKILL.md": "f8fe188939bb42b54451a778cf8b4a24e8af53f6cadc67b0f8ac9428abe21f11",
+    "gstack/qa-only/sections/exploratory.md": "38ad4d49cbb1a6dd5c22332e926906a155b56a38930511a46f9fdd8712732f19",
+    "gstack/qa-only/sections/manifest.json": "95a723ff26c4e1ced051b732e323b95705d101432a09f16c420a7ac9c28c5cd7",
+    "gstack/qa-only/sections/preamble.md": "bb574eecc52f92b93c5c1dc9b72c20e17f61d7b59e1c47ef783de1ad1193f856",
+    "gstack/qa-only/sections/reporting.md": "74dde7559c27cfdd4f618ef3f10de8e961bb994a6fba0bc5b708cc7847530fa9",
+    "gstack/references/preamble-full.md": "284c332125f3c9afc0e5c0a9afab16ea6ad5b35169349c9e894f38f45656afa8"
+}
+
+
+def qa_payload(directory: Path) -> dict[Path, bytes]:
+    root = directory / "qa-sources"
+    files = {}
+    for name, checksum in QA_FILES.items():
+        raw = source_bytes(root / name, root)
+        if digest(raw) != checksum:
+            raise ManagementError(f"Bundled QA original changed: {name}")
+        files[Path("qa-sources") / name] = raw
+    return files
+
+
+def qa_sources(directory: Path) -> dict:
+    result = {}
+    for name, (provider, relative, repo, tag, commit) in QA_SOURCES.items():
+        root = directory / "qa-sources" / provider
+        folder = root / relative
+        result[name] = dict(name=name, path=str(folder / "SKILL.md"), skill_dir=str(folder),
+                            plugin_root=str(root), repository=repo, version=tag, commit=commit)
+    return result
+
+
+def qa_tools() -> dict:
+    # Presence only. Do not start a browser or run project-controlled commands.
+    return {"agent-browser": shutil.which("agent-browser"),
+            "gstack_browse": next((str(p) for p in
+                (Path.home()/base/"skills/gstack/browse/dist/browse" for base in (".claude",".agents",".codex"))
+                if p.is_file()), None), "browser_execution": "not_tested"}
 
 
 def original_issue(row):
@@ -514,7 +578,7 @@ class Codex:
                 completed = subprocess.run(command, cwd=cwd, env=self.env, capture_output=True,
                                            text=True, timeout=self.timeout)
                 if completed.returncode:
-                    raise ManagementError(f"exit {completed.returncode}; check the bound Python and rerun install_ecc.sh --apply")
+                    raise ManagementError(f"exit {completed.returncode}; check the bound Python and rerun install_engineering_stack.sh --apply")
                 result = json.loads(completed.stdout)
                 paths = [row.get("path") for row in result.get("matches", [])] if "matches" in result else [result.get("path")]
                 if not paths or any(not path or not Path(path).is_file() for path in paths):
@@ -581,9 +645,18 @@ SEARCH_TERMS = {
     "docker": ["docker", "コンテナ", "compose"],
     "security": ["security", "セキュリティ", "認証", "秘密情報"],
     "error": ["error", "errors", "エラー", "例外", "再試行"],
-    "e2e": ["e2e", "playwright", "ブラウザーテスト"],
+    "e2e": ["e2e", "playwright", "ブラウザーテスト", "リンク切れ", "画面遷移"],
+    "lens": ["ux", "利用体験", "ユーザー体験", "顧客意図"],
+    "production": ["納品前", "本番運用"],
 }
 
+
+# Common requests should surface general guidance before niche domains.
+GENERAL_SKILLS = {
+    "security": "security-review", "api": "api-design", "tdd": "tdd-workflow",
+    "production": "production-audit", "lens": "product-lens", "e2e": "e2e-testing",
+    "error": "error-handling", "docker": "docker-patterns",
+}
 
 LANGUAGE_ALIASES = {
     "python": ("python", "パイソン", "django", "pytest"),
@@ -635,14 +708,23 @@ def search_catalog(skills: list[dict], query: str, cwd: Path, limit: int = 5,
         raise ManagementError(f"Unknown language: {language}; use a supported language name")
     explicit = [s for s in skills if s["name"] == normalized.removeprefix("ecc:")]
     if explicit: return explicit
-    target = target or project_languages(cwd)
     tokens = set(re.findall(r"[a-z0-9]+", normalized))
+    if not target and tokens & {"react", "nextjs", "frontend"}:
+        target = {"typescript", "javascript"}
+    target = target or project_languages(cwd)
     if "tdd" in tokens: tokens.add("testing")
     for term, aliases in SEARCH_TERMS.items():
         if any((alias in normalized if not alias.isascii() else alias in tokens) for alias in aliases):
             tokens.add(term)
             tokens.difference_update(alias for alias in aliases if alias.isascii() and alias != term)
     tokens.update(query_languages(query))
+    preferred = {GENERAL_SKILLS[t] for t in tokens if t in GENERAL_SKILLS}
+    if target and "testing" in tokens and "tdd" not in tokens:
+        preferred.update(f"{lang}-testing" for lang in target)
+        # Include the language-neutral test workflow when no exact suite exists.
+        if not any(s["name"] in preferred for s in skills):
+            tokens.add("tdd")
+            preferred.add("tdd-workflow")
     results = []
     for skill in skills:
         languages = skill_languages(skill["name"])
@@ -651,6 +733,8 @@ def search_catalog(skills: list[dict], query: str, cwd: Path, limit: int = 5,
         description_tokens = set(re.findall(r"[a-z0-9]+", skill["description"].casefold()))
         score = 8 * len(tokens & name_tokens) + len(tokens & description_tokens)
         if score:
+            if skill["name"] in preferred:
+                score += 8
             score += 2 * len(target & languages)
             results.append({**skill, "score": score})
     return sorted(results, key=lambda s: (-s["score"], s["name"]))[:limit]
@@ -709,19 +793,29 @@ class Manager:
             raise ManagementError("Unknown ECC manager state; refusing to modify it")
         if state["config_path"] != str(self.config) or state["skills_root"] != str(self.skills_root):
             raise ManagementError("ECC manager state belongs to different config/skill paths")
-        entries = list(ENTRIES) if state["version"] == 2 else [n for n in ENTRIES if n != "ecc-tdd"]
-        if state["version"] == 2 and (state.get("entrypoints") != entries or not isinstance(state.get("python_executable"), str) or not Path(state["python_executable"]).is_absolute()):
+        entries = state.get("entrypoints") if state["version"] == 2 else FOUR_ENTRIES
+        if state["version"] == 1 and "entrypoints" in state:
+            raise ManagementError("Unexpected legacy entrypoints")
+        if state["version"] == 2 and (entries not in (FIVE_ENTRIES, list(ENTRIES)) or not isinstance(state.get("python_executable"), str) or not Path(state["python_executable"]).is_absolute()):
             raise ManagementError("Invalid ECC runtime/entrypoint state")
         allowed = {str(self.installed_script)} | {
             str(self.skills_root / name / relative)
             for name in entries for relative in ("SKILL.md", "agents/openai.yaml")}
         if state.get("catalog_snapshot") is True:
             allowed.add(str(self.directory / "catalog.json"))
+        if state.get("qa_sources") is True:
+            allowed.update(str(self.directory / "qa-sources" / name) for name in QA_FILES)
         if set(state["files"]) != allowed:
             raise ManagementError("Unexpected managed file paths in state")
         return state
 
     def check_files(self, state: dict) -> None:
+        if state.get("qa_sources"):
+            for path in (self.directory / "qa-sources").rglob("*"):
+                if path.is_symlink():
+                    raise ManagementError(f"Linked QA resource: {path}")
+            if (self.directory / "qa-sources").is_symlink():
+                raise ManagementError("Linked QA source directory")
         for filename, expected in state["files"].items():
             path = Path(filename)
             if path.is_symlink() or not path.is_file() or digest(path.read_bytes()) != expected:
@@ -731,11 +825,11 @@ class Manager:
         with nullcontext() if locked else self.read_lock(deadline=deadline or time.monotonic() + 30):
             state = self.state()
             if not state or not state.get("catalog_snapshot"):
-                raise CatalogError("catalog_missing", "Refresh ECC originals using install_ecc.sh --apply from the repository copy")
+                raise CatalogError("catalog_missing", "Refresh ECC originals using install_engineering_stack.sh --apply from the repository copy")
             self.check_files(state)
             value = json.loads((self.directory / "catalog.json").read_text(encoding="utf-8"))
         if value.get("owner") != OWNER or value.get("version") not in (1, 2):
-            raise CatalogError("catalog_invalid", "Invalid ECC catalog snapshot; rerun install_ecc.sh --apply")
+            raise CatalogError("catalog_invalid", "Invalid ECC catalog snapshot; rerun install_engineering_stack.sh --apply")
         skills = value.get("skills")
         if not isinstance(skills, list) or not skills:
             raise CatalogError("catalog_invalid", "ECC catalog has no originals")
@@ -854,6 +948,13 @@ class Manager:
         return value["skills"], [*warnings, *value.get("inventory_issues", []), *issues]
 
     def resolve(self, name, *, refresh=True):
+        if name in QA_SOURCES:
+            with self.read_lock(deadline=time.monotonic()+30):
+                state = self.state()
+                if not state or not state.get("qa_sources"):
+                    raise ManagementError("Install Engineering Stack from the updated repository first")
+                qa_payload(self.directory)
+                return qa_sources(self.directory)[name]
         name = name.removeprefix("ecc:")
         skills, warnings = self._lookup_snapshot(refresh=refresh, name=name)
         matches = [s for s in skills if s["name"] == name]
@@ -891,10 +992,11 @@ class Manager:
             if state is None:
                 raise ManagementError("Run apply from the repository copy first")
             self.check_files(state)
-            if state["version"] != 2:
-                raise ManagementError("Update ECC entrypoints using install_ecc.sh --apply from the new repository copy")
+            if state.get("entrypoints") != list(ENTRIES) or not state.get("qa_sources"):
+                raise ManagementError("Update ECC entrypoints using install_engineering_stack.sh --apply from the new repository copy")
             return {Path(path): Path(path).read_bytes() for path in state["files"]}
         files = {self.installed_script: source.read_bytes()}
+        files.update({self.directory / rel: raw for rel, raw in qa_payload(source.parent).items()})
         for name in ENTRIES:
             for relative in ("SKILL.md", "agents/openai.yaml"):
                 text = (template_root / name / relative).read_text(encoding="utf-8")
@@ -909,10 +1011,13 @@ class Manager:
         """Check local ownership/configuration without starting Codex or writing."""
         state = self.state()
         self.payload()
+        qa_root = self.directory / "qa-sources"
+        if not (state or {}).get("qa_sources") and (qa_root.exists() or qa_root.is_symlink()):
+            raise ManagementError(f"Unmanaged QA originals; preserving {qa_root}")
         if state:
             self.check_files(state)
             for name in ENTRIES:
-                if name not in (state.get("entrypoints") or [n for n in ENTRIES if n != "ecc-tdd"]) and ((self.skills_root / name).exists() or (self.skills_root / name).is_symlink()):
+                if name not in (state.get("entrypoints") or FOUR_ENTRIES) and ((self.skills_root / name).exists() or (self.skills_root / name).is_symlink()):
                     raise ManagementError(f"Existing unmanaged skill; refusing to overwrite: {name}")
         else:
             for name in ENTRIES:
@@ -948,7 +1053,7 @@ class Manager:
                               "config_path": str(self.config), "skills_root": str(self.skills_root),
                               "previous_enabled": baseline["previous_enabled"] if baseline else config_value(original.decode()),
                               "backup": baseline["backup"] if baseline else str(self.directory / f"config.before-ecc-on-demand.{time.time_ns()}.toml")}
-            new_state = {**state, "version": 2, "entrypoints": list(ENTRIES), "catalog_snapshot": True,
+            new_state = {**state, "version": 2, "entrypoints": list(ENTRIES), "catalog_snapshot": True, "qa_sources": True,
                          "python_executable": (os.path.abspath(sys.executable) if (Path(__file__).parent / "skills").is_dir()
                                                else state["python_executable"]), "codex_binary": self.codex.binary,
                          "mcps": records, "selected_mcps": list(selected),
@@ -1045,8 +1150,8 @@ class Manager:
                 issues.append(str(error))
         entrypoint_verification = "not_checked"
         if state and not issues:
-            if state["version"] != 2:
-                issues.append("Upgrade the four-entry installation using install_ecc.sh --apply from the new repository copy")
+            if state.get("entrypoints") != list(ENTRIES) or not state.get("qa_sources"):
+                issues.append("Upgrade the legacy installation using install_engineering_stack.sh --apply from the new repository copy")
             else:
                 commands = {}
                 try:
@@ -1056,7 +1161,9 @@ class Manager:
                         command = shlex.split(match[1]) if match else []
                         expected = [state["python_executable"], "-B", str(self.installed_script)]
                         if command[:3] != expected:
-                            raise ManagementError(f"Unexpected runtime binding: {name}; rerun install_ecc.sh --apply")
+                            raise ManagementError(f"Unexpected runtime binding: {name}; rerun install_engineering_stack.sh --apply")
+                        if name == "product-qa" and not any(r["name"] == "product-lens" for r in originals):
+                            continue  # Older catalogs can still run the local review.
                         commands[name] = [*command, "--no-refresh"]
                     failures = self.codex.verify_entrypoints(commands, self.cwd)
                     issues.extend(failures)
@@ -1068,6 +1175,10 @@ class Manager:
                 "verified_saved_original_skills": sum(not original_issue(r) for r in saved["skills"]) if saved else 0,
                 "python_executable": state.get("python_executable") if state else None,
                 "entrypoint_verification": entrypoint_verification,
+                "qa_sources": qa_sources(self.directory) if (state or {}).get("qa_sources") else {},
+                "qa_tools": qa_tools(),
+                "missing_optional_qa_originals": sorted({"product-lens", "production-audit", "e2e-testing"}
+                                                        - {s["name"] for s in originals}),
                 "mcps": mcp_report, "mcp_verification": "configuration_only; startup and credentials not tested",
                 "selected_mcps": list(self.selected_mcps()), "recommended_mcps": list(RECOMMENDED_MCPS),
                 "active_skills": len(active), "active_native_ecc_skills": len(active_ecc),
@@ -1108,7 +1219,7 @@ class Manager:
             if state is None:
                 return {"status": "already_restored"}
             self.check_files(state)
-            entries = state.get("entrypoints", [n for n in ENTRIES if n != "ecc-tdd"])
+            entries = state.get("entrypoints", FOUR_ENTRIES)
             for name in entries:
                 root = self.skills_root / name
                 expected = {root / "SKILL.md", root / "agents", root / "agents/openai.yaml"}
@@ -1140,6 +1251,15 @@ class Manager:
                     if not path.exists() or path.read_bytes() != data:
                         atomic_write(path, data, mode)
                 raise
+            if state.get("qa_sources"):
+                # Only prune empty owned folders. Preserve any additional user files.
+                root = self.directory / "qa-sources"
+                dirs = {parent for name in QA_FILES for parent in Path(name).parents}
+                for relative in sorted(dirs, key=lambda x: -len(x.parts)):
+                    try:
+                        (root / relative).rmdir()
+                    except OSError:
+                        pass
         return {"status": "restored", "ecc_enabled": state["previous_enabled"],
                 "backup_retained": state["backup"], "new_session_required": True}
 

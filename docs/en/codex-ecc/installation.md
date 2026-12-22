@@ -13,9 +13,9 @@ Requires Linux / WSL2, Bash, Python 3.11 or later as `python3`, Git, and a Codex
 **No arguments previews the plan without network or configuration changes.**
 
 ```bash
-bash install_ecc.sh
-bash install_ecc.sh --apply
-bash install_ecc.sh --doctor
+bash install_engineering_stack.sh
+bash install_engineering_stack.sh --apply
+bash install_engineering_stack.sh --doctor
 ```
 
 The installer checks local configuration and same-name Skills, then queries Codex's ECC registration and installation. If missing, it registers `affaan-m/ECC` and installs `ecc@ecc`. Existing originals are reused. Normal application does not explicitly upgrade the marketplace; Codex manages versions and cache.
@@ -36,10 +36,10 @@ Firecrawl uses the [official keyless hosted endpoint](https://github.com/firecra
 
 ```bash
 # Preview without network or changes first
-bash install_ecc.sh --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --mcps recommended,browser,cloudflare
 # Select connections on first application or an installed-environment update
-bash install_ecc.sh --apply --mcps recommended,browser,cloudflare
-bash install_ecc.sh --update --apply --mcps research
+bash install_engineering_stack.sh --apply --mcps recommended,browser,cloudflare
+bash install_engineering_stack.sh --update --apply --mcps research
 ```
 
 Names are `firecrawl`, `context7`, `playwright`, `chrome-devtools`, `parallel-search`, `cloudflare-docs`, and `sequential-thinking`. Combine presets and names with commas; duplicates are collapsed. `none` cannot be combined. Unknown names fail before configuration changes or ECC downloads.
@@ -77,8 +77,8 @@ Originals stay in Codex's Plugin cache; their path is not fixed. `config.toml` c
 ## Updates and recovery
 
 ```bash
-bash install_ecc.sh --update
-bash install_ecc.sh --update --apply
+bash install_engineering_stack.sh --update
+bash install_engineering_stack.sh --update --apply
 ```
 
 Updates use `plugin marketplace upgrade ecc` and `plugin add ecc@ecc`, then refresh management assets from the repository. Edited managed files stop processing. Earlier management-only installations retain their restoration metadata.
@@ -88,8 +88,8 @@ Backups are created before installation/update changes. Failures restore ECC's d
 ## Restore
 
 ```bash
-bash install_ecc.sh --restore
-bash install_ecc.sh --restore --apply
+bash install_engineering_stack.sh --restore
+bash install_engineering_stack.sh --restore --apply
 ```
 
 An ECC installation that existed beforehand returns to its originally recorded enabled value; this can resume bulk registration and startup hooks. If this installer originally installed ECC, it leaves the originals present but disabled. Managed entry points and the CLI are removed, while unrelated later configuration, backups, ECC, the marketplace, and hook trust are preserved.
@@ -109,4 +109,4 @@ Unchanged managed MCP entries are removed; preexisting connections remain. Edite
 
 See [management details](../ecc-on-demand.md) for search, disabled behavior, and restoration.
 
-See the [management guide](../ecc-on-demand.md#runtime-binding-and-multilingual-tdd) for Python selection, four-entry migration, and multilingual TDD.
+See the [management guide](../ecc-on-demand.md#runtime-binding-and-multilingual-tdd) for Python selection, migration from four or five entries, and multilingual TDD.

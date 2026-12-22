@@ -244,10 +244,9 @@ def check_os_runtime(kit, agent, state):
 def install(root, catalog, args, state):
     kits, plan = selected_plan(root,catalog,args,state)
     if not args.apply:
-        if args.json: print(json.dumps(plan,ensure_ascii=False,indent=2))
-        else:
-            from .cli import show_plan
-            show_plan(plan,False)
+        from .cli import show_plan
+        show_plan(plan,args.json)
+        if not args.json:
             print('Optional MCP: ' + (','.join(plan['optional_mcp']) or 'none'))
             print('Memory: ' + json.dumps(plan['memory'],ensure_ascii=False))
         return 0

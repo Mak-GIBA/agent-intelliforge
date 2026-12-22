@@ -30,7 +30,7 @@ def cache(version):
  manifest=root/'.codex-plugin/plugin.json'
  manifest.parent.mkdir(parents=True,exist_ok=True)
  manifest.write_text(json.dumps({'name':'ecc','version':version}))
- for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations']:
+ for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations','product-lens']:
   folder=root/'skills'/name
   (folder/'references').mkdir(parents=True,exist_ok=True)
   (folder/'SKILL.md').write_text('---\nname: '+name+'\ndescription: '+name+'\n---\nFixture body\n')
@@ -75,10 +75,10 @@ if args[-2:]==['app-server','--stdio']:
    skills=[]
    if state.get('installed') and (override or enabled):
     root=home/'plugins/cache/ecc/ecc'/state.get('version','1.0.0')
-    for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations']:
+    for name in ['tdd-workflow','python-patterns','error-handling','security-review','api-design','database-migrations','product-lens']:
      skills.append({'name':'ecc:'+name,'description':name,'path':str(root/'skills'/name/'SKILL.md'),
                     'enabled':True,'pluginId':'ecc@ecc'})
-   for name in ['ecc-tdd','ecc-python','ecc-errors','ecc-security','ecc-library']:
+   for name in ['ecc-tdd','ecc-python','ecc-errors','ecc-security','ecc-library','product-qa']:
     path=pathlib.Path(state['skills_root'])/name/'SKILL.md'
     if path.is_file(): skills.append({'name':name,'path':str(path),'enabled':True})
    result={'data':[{'cwd':request['params']['cwds'][0],'skills':skills,'errors':[]}]}
@@ -170,6 +170,34 @@ class InstallerTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('PYTHON_BIN',result.stderr)
         self.assertEqual(before,self.config.read_bytes())
+
+    def test_bundled_qa_lifecycle(self):
+        report = self.run_installer('--apply')
+        self.assertEqual(set(report['qa_sources']), {'qa-only','dogfood'})
+        folder = self.state_path.parent
+        for name, template in [('dogfood','templates/dogfood-report-template.md'),
+                               ('qa-only','../qa/sections/browser-setup.md')]:
+            args = [sys.executable,str(folder/'ecc_on_demand.py'),'resolve',name,'--json','--no-refresh']
+            row = json.loads(subprocess.check_output(args,env=self.env))
+            self.assertIn('name: '+name,Path(row['path']).read_text())
+            self.assertTrue((Path(row['skill_dir'])/template).is_file())
+        self.assertEqual(self.run_installer('--update','--apply')['status'],'ready')
+        skill = Path(row['path'])
+        before = skill.read_bytes()
+        skill.write_text('local edit')
+        self.run_installer('--update','--apply',success=False)
+        self.assertEqual(skill.read_text(),'local edit')
+        skill.write_bytes(before)
+        self.run_installer('--restore','--apply')
+        self.assertFalse((folder/'qa-sources').exists())
+
+    def test_qa_destination_conflict_precedes_native_calls(self):
+        target = self.state_path.parent/'qa-sources'
+        target.mkdir(parents=True)
+        (target/'custom').write_text('keep')
+        self.run_installer('--apply',success=False)
+        self.assertFalse(self.calls())
+        self.assertEqual((target/'custom').read_text(),'keep')
 
     def test_default_and_dry_run_are_offline_and_do_not_write(self):
         before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}

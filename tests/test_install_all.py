@@ -14,7 +14,7 @@ INSTALLERS = [
     ("ux-stack", "install_codex_ux_stack.sh", []),
     ("repository-director", "install_repository_director.sh", ["--apply"]),
     ("design-research", "install_design_research.sh", []),
-    ("ecc", "install_ecc.sh", ["--apply"]),
+    ("engineering-stack", "install_engineering_stack.sh", ["--apply"]),
     ("office", "install_codex_office.sh", ["--apply"]),
     ("kotonoha", "install_kotonoha.sh", ["--apply"]),
     ("herdr", "install_herdr.sh", []),
@@ -78,6 +78,11 @@ class BatchInstallerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
         self.assertIn('kotonoha',result.stderr)
         self.assertEqual(self.calls(),[])
+
+    def test_ecc_alias_selects_engineering_stack_once(self):
+        result = self.invoke('--apply','--only','engineering-stack,ecc')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(self.calls(),self.expected('engineering-stack'))
 
     def test_default_preview_invokes_nothing_and_preserves_home(self):
         marker = self.codex / "basic-memory-workgraph"
