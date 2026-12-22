@@ -4,6 +4,8 @@
 
 [導入・移行](installation.md) · [使い方](usage.md) · [検証範囲](validation.md) · [docs一覧](../README.md)
 
+通常の開発は今開いているフォルダーで進めます。複数の担当が同時に実装するときは、[作業場所と変更ファイルの確認方法](usage.md#parallel-work)を参照してください。
+
 リポジトリの目的と実装を開発者向けの文書にまとめ、その資料を参照して開発を進めるSkillです。
 既存コードから仕様書・AGENTS・READMEを後付けする用途と、新規開発の両方に対応します。
 GitHubのIssue・PR・Projects、GitLabのIssue・MR、コミットの説明も扱います。

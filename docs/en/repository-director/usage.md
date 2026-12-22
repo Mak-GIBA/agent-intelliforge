@@ -55,11 +55,44 @@ returns required fixes, and rechecks the new head before personally merging with
 If delegation or required approvals/checks are unavailable, report the gap and hand off instead of self-merging.
 Agents sharing an account do not replace human or platform approval. Releases and branch-protection changes need their own authorization.
 
-At start/resumption, inspect related branches/PRs, pending changes, dependencies and integration order.
-Create a branch for each independent task in the current working directory. Reuse the branch for follow-up work.
-Do not edit in another worktree, clone or copy. If you cannot proceed safely while preserving pending changes,
-stop and ask the user. Verify against the latest
-base before merging and regenerate shared outputs after integrating their maintained sources.
+<a id="parallel-work"></a>
+
+## Track parallel work in VS Code
+
+Use the current folder for a task branch and reuse it for follow-ups. Parallel research or review needs no extra checkout.
+Only independent simultaneous edits justify additional Git worktrees. Keep the primary task in the current folder.
+Sequence changes to shared files. Never clone or copy the project for editing. Preserve existing edits and ask if blocked.
+
+Example request: “Implement the search API here and the ranking UI in a linked worktree. Report the owners, branches,
+absolute paths and scope first. Check overlapping files during development and report tests, PRs and remaining changes.”
+
+Check existing worktrees first. Unless the team specifies another location, use a sibling path under
+`.worktrees/<repo>/<task>`. For an app at `~/workspace/app` targeting `main`, run the following from the app root.
+
+```bash
+git worktree list
+# Only if a new independent UI checkout is needed
+git worktree add -b feature/ui ../.worktrees/app/ui main
+repository-director work-status --project . --base main --format summary
+```
+
+The Japanese summary labels the current folder (現在) and other checkouts (別の作業場所).
+Committed changes (コミット済み) cover the merge base through each checkout's HEAD, including files no longer visible
+in the pending list. A/M/D indicate added, modified and deleted files. Committed renames appear as delete/add.
+Staged, unstaged and untracked (??) entries are separate and may repeat paths. Coordinate overlapping edits.
+The agent reports ownership and progress separately.
+
+Enable `git.detectWorktrees` in VS Code. In Source Control Repositories, select the checkout, then right-click a changed
+file and choose **Compare with Workspace**. Use **Open Worktree in New Window** to browse its folder.
+For WSL and Dev Containers, check `git worktree list` in both environments. Ensure the original Git metadata and linked
+folder are accessible at the paths Git uses. Otherwise inspect from WSL and serialize edits in one folder.
+See [VS Code worktrees](https://code.visualstudio.com/docs/sourcecontrol/branches-worktrees) and
+[container mounts](https://code.visualstudio.com/remote/advancedcontainers/change-default-source-mount).
+
+Test against the latest target and regenerate outputs after integrating their sources. Report PR/MR integration,
+local checkout state and remaining branches separately. Verify completion, integration, locks, unpublished commits
+and local files including ignored data. Only remove authorized, unused worktrees created for this task with
+`git worktree remove ../.worktrees/app/ui`. Never force removal. Branch deletion is a separate decision.
 
 ```bash
 repository-director work-status --project /absolute/path/app --base main --compare work/related
@@ -73,6 +106,10 @@ does not recognize squash merges or authorize branch deletion. Failed reads/revi
 an unknown comparison without a unique merge base returns `null`, not an empty success.
 External clean/process filters are disabled, with affected working-file state reported as candidates.
 Submodule working files remain unchecked.
+
+The default JSON adds `worktrees[].committed`, `worktrees[].changes` and `shared_paths` for known overlaps across
+checkouts. Repeat `--compare` to compare other revisions' committed changes against the current task,
+including branches without a checkout. Retry when `refs_consistent` is false.
 
 ## Helpers
 

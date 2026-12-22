@@ -7,6 +7,8 @@ The Skill writes the substantive specification after inspecting the evidence.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -413,15 +415,24 @@ def work_status(root: Path, base: str, compare=()) -> dict:
         behind, ahead = map(int, text.split())
         return {'ahead': ahead, 'behind': behind, 'contained_in_base': ahead == 0}
 
-    def delta(sha):
+    @lru_cache(maxsize=None)
+    def committed_files(sha):
+        if not sha or not sha.strip('0'):
+            return None
         code, text = run('merge-base', '--all', base_sha, sha, allow=(0, 1))
         bases = text.split() if code == 0 else []
         if len(bases) != 1:
             warnings.append('No unique merge base for ' + sha + '; changed paths and overlap are unknown.')
             return None
         text = run('diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none',
-                   '--no-renames', '--name-only', '-z', bases[0], sha, '--')[1]
-        return sorted(set(filter(None, text.split('\0'))))
+                   '--no-renames', '--name-status', '-z', bases[0], sha, '--')[1]
+        fields = text.rstrip('\0').split('\0') if text else []
+        return [{'status': status, 'path': path}
+                for status, path in zip(fields[::2], fields[1::2], strict=True)]
+
+    def delta(sha):
+        files = committed_files(sha)
+        return sorted(f['path'] for f in files) if files is not None else None
 
     # NUL field separators preserve spaces/Unicode; Git ref names cannot contain newlines.
     branch_rows = run('for-each-ref', '--format=%(refname)%00%(objectname)%00%(upstream)', 'refs/heads/')[1]
@@ -448,6 +459,7 @@ def work_status(root: Path, base: str, compare=()) -> dict:
         text = run('worktree', 'list', '--porcelain')[1]
         blocks = [b.splitlines() for b in text.strip().split('\n\n') if b]
     worktrees = []
+    locations = {}
     for lines in blocks:
         fields = {}
         for line in lines:
@@ -457,15 +469,29 @@ def work_status(root: Path, base: str, compare=()) -> dict:
             fields[key] = value
         if not fields.get('worktree'): raise ValueError('Cannot parse Git worktree path')
         path = fields['worktree']
-        dirty = None
+        dirty = work_pending = None
+        committed = committed_files(fields.get('HEAD'))
+        paths = {f['path'] for f in committed or []}
+        state = 'unavailable'
         if 'bare' not in fields:
             try:
-                safe(Path(path))
-                work_pending, _, work_filters = changes(Path(path))
+                directory = safe(Path(path))
+                if directory == top:
+                    work_pending, work_paths, work_filters = pending, pending_paths, filters_disabled
+                else:
+                    if not (directory / '.git').exists():
+                        raise ValueError('Missing worktree metadata')
+                    work_pending, work_paths, work_filters = changes(directory)
+                paths.update(work_paths)
+                state = 'filter_callbacks_disabled' if work_filters else 'checked'
                 dirty = None if work_filters else any(work_pending.values())
             except ValueError:
                 warnings.append('Worktree status is unavailable: ' + path)
-        worktrees.append({'path': path, 'branch': fields.get('branch', '').removeprefix('refs/heads/') or None,
+        for name in sorted(paths):
+            locations.setdefault(name, []).append(path)
+        worktrees.append({'current': Path(path) == top, 'committed': committed,
+                          'changes': work_pending, 'changes_status': state,
+                          'path': path, 'branch': fields.get('branch', '').removeprefix('refs/heads/') or None,
                           'sha': fields.get('HEAD'), 'dirty': dirty,
                           'locked': 'locked' in fields, 'prunable': 'prunable' in fields})
 
@@ -486,6 +512,7 @@ def work_status(root: Path, base: str, compare=()) -> dict:
             'base': {'ref': base, 'sha': base_sha},
             'current': {'branch': branch, 'sha': head, 'changed_paths': committed_paths},
             'changes': pending, 'changes_status': 'filter_callbacks_disabled' if filters_disabled else 'checked',
+            'shared_paths': {k: v for k, v in sorted(locations.items()) if len(v) > 1},
             'branches': branches, 'worktrees': worktrees, 'submodule_worktrees': 'not_checked',
             'comparisons': comparisons, 'refs_consistent': consistent,
             'remote_freshness': 'not_checked', 'conflicts': 'not_checked', 'warnings': warnings,
@@ -493,6 +520,46 @@ def work_status(root: Path, base: str, compare=()) -> dict:
                     'ancestry containment does not detect squash merges or authorize deletion. '
                     'Worktree state can change after inspection. Submodule working files are not inspected. '
                     'No fetch, merge, hooks or application code executed.'}
+
+
+def display(value):
+    """Keep paths on one line, including names containing terminal controls."""
+    return repr(value) if not value.isprintable() else value
+
+
+def work_summary(report):
+    lines = ['取り込み先  ' + display(report['base']['ref'])]
+    for tree in report['worktrees']:
+        label = '現在' if tree['current'] else '別の作業場所'
+        branch = tree['branch'] or (tree['sha'] or '不明')[:12]
+        lines.append(f"\n[{label}] {display(branch)}  {display(tree['path'])}")
+        pending = tree['changes']
+        groups = [('コミット済み', tree['committed'])]
+        if pending is None:
+            lines.append('  未コミット  確認不可')
+        else:
+            groups.extend([('ステージ済み', pending['staged']), ('未ステージ', pending['unstaged']),
+                           ('未追跡', pending['untracked'])])
+        for title, files in groups:
+            count = '確認不可' if files is None else f'{len(files)}件'
+            if files:
+                totals = Counter(entry.get('status', '??') for entry in files)
+                count += '  ' + ' '.join(f'{key}={n}' for key, n in sorted(totals.items()))
+            lines.append(f'  {title}  {count}')
+            for entry in files or []:
+                path = display(entry['path'])
+                if 'original_path' in entry:
+                    path = display(entry['original_path']) + ' → ' + path
+                lines.append(f"    {entry.get('status', '??')}  {path}")
+    for name, paths in report['shared_paths'].items():
+        lines.append('変更箇所の重複候補  ' + display(name) + '  ' + '  |  '.join(map(display, paths)))
+    for comparison in report['comparisons']:
+        overlap = comparison['overlap_paths']
+        names = '確認不可' if overlap is None else ', '.join(map(display, overlap)) or 'なし'
+        lines.append(f"現在の作業との重複候補  {display(comparison['ref'])}  {names}")
+    for warning in report['warnings']:
+        lines.append('注意  ' + display(warning))
+    return '\n'.join(lines)
 
 
 def main(argv=None):
@@ -503,6 +570,8 @@ def main(argv=None):
         p = commands.add_parser(name); p.add_argument('--project', type=Path, default=Path.cwd())
         if name == 'work-status':
             p.add_argument('--base', required=True, help='Explicit integration revision')
+            p.add_argument('--format', choices=('json', 'summary'), default='json',
+                           help='JSON (default) or a Japanese file list grouped by worktree')
             p.add_argument('--compare', action='append', default=[], help='Compare task paths with this revision (repeatable)')
             continue
         p.add_argument('--index',help='Use an existing/custom relative Markdown index')
@@ -516,7 +585,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         root = safe(args.project)
-        if args.action == 'work-status': result = work_status(root, args.base, args.compare)
+        if args.action == 'work-status':
+            result = work_status(root, args.base, args.compare)
+            if args.format == 'summary':
+                print(work_summary(result))
+                return 0
         else: result = inspect(root) if args.action == 'inspect' else initialize(root, args.mode, args.approach, args.apply, args.agent, args.document, args.index) if args.action == 'init' else check(root, args.base, args.index)
         print(json.dumps(result, ensure_ascii=args.action == 'work-status', indent=2))
         return int(bool(result.get('errors')))
