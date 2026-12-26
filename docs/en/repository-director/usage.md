@@ -57,6 +57,12 @@ When documentation is requested, update only the relevant parts of the three exi
 Ask for goals, requirements, architecture and verification for new work. During implementation, read the relevant documents, make the requested changes and checks, and update affected documentation.
 Use research when technical uncertainty matters, rather than for every change. Small changes do not regenerate the document set.
 
+For a request like “Make search easier,” inspect the current behavior and confirm a concrete proposal before editing. For example, if navigating back clears the filters, ask the following.
+
+> Returning from a detail page clears the search filters. To save retyping, I suggest restoring them only when you return to the list. Search logic and ordering would stay the same. Should I proceed with that scope?
+
+Agreement to restore filters on return does not cover restoring them at the next login. Skip repeated confirmation for an agreed proposal or a scope explicitly exempted from confirmation.
+
 ## Acceptance and handoff
 
 Use [ECC](../codex-ecc/usage.md) entries such as `ecc-tdd` for implementation and `product-qa` for changed user journeys or delivery reviews when available. Keep reproducible steps in the development guide so another maintainer can work without these Skills or chat history. Link the agreed outcome to its execution path and test procedure. Reinitializing preserves existing content, so update missing guidance in place.
