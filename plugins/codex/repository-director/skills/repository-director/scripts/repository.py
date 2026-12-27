@@ -162,12 +162,16 @@ def inspect(root: Path) -> dict:
             'note': 'File inventory is evidence to investigate, not approved requirements or executed tests.'}
 
 
-def block(text: str, content: str) -> str:
+def validate_markers(text: str) -> None:
     counts = text.count(BEGIN), text.count(END)
-    if counts == (0, 0):
-        return text + ('\n' if text and not text.endswith('\n') else '') + '\n' + BEGIN + '\n' + content + END + '\n'
-    if counts != (1, 1) or text.index(BEGIN) > text.index(END):
+    if counts != (0, 0) and (counts != (1, 1) or text.index(BEGIN) > text.index(END)):
         raise ValueError('Malformed repository-director markers; preserve and repair manually')
+
+
+def block(text: str, content: str) -> str:
+    validate_markers(text)
+    if BEGIN not in text:
+        return text + ('\n' if text and not text.endswith('\n') else '') + '\n' + BEGIN + '\n' + content + END + '\n'
     # Project-owned text may have been edited. Reinitialization never replaces it.
     return text
 
@@ -199,34 +203,23 @@ def draft(role: str, facts: dict, approach: str) -> str:
     return body
 
 
-DESIGN_GUIDE = """## 設計と実装の原則
+AGENTS_GUIDE = """- [文書案内]({index})で関連仕様を確認し、依頼範囲だけを変更する。文書整備だけなら実装に触れない。
+- 修正・改善は変更前後、意図、影響を示し、原則合意を待つ。合意済み・確認不要の範囲は除く。
+- 変更箇所・影響先・対象テストを追え、機能単位で検証・実験できるようにする。過剰な分割や抽象化を避ける。
+- 関連テストで結果と副作用を確かめ、関連文書やソースへのリンクと関数名を更新する。引き継ぎには結果と未検証事項を残す。
 
-初めて読む人が、入力から結果まで迷わず追える実装を優先する。短く書くために読みやすさを犠牲にしない。
-人とAIエージェントが機能名から変更箇所・影響先・対象テストを少ない情報でたどれるようにする。
-
-- 実装前に、対象の責務と依存方向を確認する。判断が分かれる前提を明らかにし、完了条件と確かめ方を決める。
-- 要求を満たす最も単純な方法を選ぶ。将来のためだけに機能や設定を増やさず、一度しか使わない処理を安易に汎用化しない。
-- 一緒に変わる処理は近くに置き、業務判断と外部への入出力を区別する。複雑な条件には意味の伝わる名前を付ける。
-- 実装・設定・テストの名前を揃え、不要なファイル分割や暗黙の依存を避ける。入出力と副作用を明確にする。
-- 独立した機能は並行して変更でき、機能単位で検証できるようにする。共有仕様が変わる場合は依存先も検証する。
-- 既存の書き方に合わせ、依頼に関係する箇所だけを変更する。整理の前後で戻り値・例外・副作用が変わらないことをテストする。
-- 実行経路や担当コードを変えたら、設計文書の入口から結果までの説明、図、ソースへのリンクと関数名を更新する。
-- レビューでは「各変更はどの要求に必要か」「もっと素直に書けないか」を問い、設計原則から外れる場合は理由を示す。
+必要に応じて `repository-director` の `references/policy.md`（設計）と `references/workflow.md`（変更・検証）を参照する。
+実装には `ecc-tdd`、受入確認には `product-qa` を利用できる。未導入なら上記と開発文書に従う。
 """
 
-
-QA_GUIDE = """## 検証と引き継ぎ
-
-- 実装時は対象のテストを選び、Engineering Stack が利用できれば ecc-tdd などの専門手順を使う。利用者・運用者の操作が変わるときは product-qa で要求と実際の結果、使いやすさ、事業上の見落としを確認する。未導入なら開発文書の手順で確認する。
-- 主要な操作は要求から実装・テスト・受入手順までたどれるようにする。後任が同じ環境と権限で再現できるか確かめる。
-- 引き継ぎには対象の版、検証結果と証跡、未検証の理由、次に試す操作と判断が必要な点を残す。顧客意図の推測を確定事項にしない。秘密値や個人情報は含めない。
-"""
 
 def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, documents=(), index_path=None) -> dict:
     facts = inspect(root)
     if index_path:
         selected = Path(index_path)
         if selected.is_absolute() or '..' in selected.parts or selected.suffix != '.md': raise ValueError('Index must be a relative Markdown file')
+        if selected.as_posix().casefold() == 'agents.md':
+            raise ValueError('AGENTS.md cannot also be the document index')
         safe(root / selected); facts['index'] = selected.as_posix()
     for entry in documents:
         role, sep, name = entry.partition('='); rel = Path(name)
@@ -270,12 +263,20 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     readme_nav = nav if facts['index'] == 'README.md' else '## ドキュメント\n\n[文書索引](' + facts['index'] + ')\n'
     guides = {
         'README.md': readme_nav + '\n開発時のルールは[AGENTS](AGENTS.md)を参照してください。\n',
-        'AGENTS.md': '## 変更前と完了前の確認\n\n- [文書案内](' + facts['index'] + ')から目的・設計・開発手順と関連仕様を読んでください。\n- 依頼範囲の変更・関連テスト・文書を一緒に更新し、差分と説明を照合してください。\n- 文書整備だけの依頼ではアプリのソース・依存・DBを変更しないでください。\n- 未実施の確認は明示し、コミット・PR/MRでは目的・変更・確認結果・残件を伝えてください。\n\n' + DESIGN_GUIDE + '\n' + QA_GUIDE,
+        'AGENTS.md': AGENTS_GUIDE.format(index=facts['index']),
         **({'CLAUDE.md': '開発の共通方針は [AGENTS.md](AGENTS.md) を参照してください。\n'} if agent == 'claude' or (root / 'CLAUDE.md').exists() else {}),
     }
+    review_agents = False
     for filename, text in guides.items():
         path = safe(root / filename)
-        content = path.read_text(encoding='utf-8') if path.exists() else '# ' + ('開発ガイド' if filename == 'AGENTS.md' else root.name) + '\n'
+        content = path.read_text(encoding='utf-8') if path.exists() else ''
+        if filename == 'AGENTS.md' and content.strip():
+            # Validate markers but never merge project rules mechanically.
+            validate_markers(content)
+            review_agents = True
+            continue
+        if not path.exists() or (filename == 'AGENTS.md' and not content.strip()):
+            content = '# ' + ('開発ガイド' if filename == 'AGENTS.md' else root.name) + '\n'
         if filename == 'README.md' and not path.exists():
             content += '\n' + DRAFT + '\n\n## 概要\n\n## 導入\n\n## 使い方\n\n## 主なコマンド\n'
             if any((root / name).is_file() for name in ('LICENSE', 'LICENSE.md', 'LICENSE.txt')):
@@ -285,7 +286,8 @@ def initialize(root: Path, mode: str, approach: str, apply: bool, agent: str, do
     if apply: transaction(changed)
     return {'mode': facts['mode'] if mode == 'auto' else mode, 'approach': approach, 'applied': apply,
             'changes': [p.relative_to(root).as_posix() for p in changed], 'facts': facts,
-            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. Tailor design principles and verification to the project in AGENTS.md. Existing blocks are preserved. No tests executed.'}
+            'agents_review': guides['AGENTS.md'] if review_agents else None,
+            'next': 'Drafts/navigation only. Inspect relevant source and tests, discuss missing intent, then write substantive documentation. Only when requested, compare agents_review with existing rules by intent. Propose missing guidance only and resolve conflicts before editing. No tests executed.'}
 
 
 def headings(path: Path) -> set[str]:

@@ -224,6 +224,9 @@ repository-director check --project /absolute/path/app
 repository-director check --project /absolute/path/app --base main
 ```
 
+新規作成時や明示的な整備依頼では、変更前の合意、機能単位の検証、任意のSkill参照を短くまとめます。通常の開発では `AGENTS.md` を読み取るだけです。
+`init --apply` は `AGENTS.md` が未作成か空の場合に共通案を書きます。本文があれば比較用の案を `agents_review` に返し、ファイルは維持します。更新を依頼されたエージェントは同義の記述を省き、矛盾を相談して不足分だけを補います。
+
 `init`は3冊の下書きとREADME・AGENTSの案内の配置です。新しい索引ファイルは既定では作りません。
 既存の索引があれば再利用します。本文を調査・策定するAI処理ではありません。
 Skillがコードを調べて内容を仕上げます。下書きのまま整備完了とは報告しません。
