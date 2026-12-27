@@ -35,6 +35,13 @@ GitHubの実操作は [github.md](references/github.md)、GitLabは [gitlab.md](
 複数タスクの担当・優先順位・依存・定例を扱う場合だけ [planning.md](references/planning.md) を読む。
 GitHubの階層・Projects固有の機能をGitLabにも存在すると仮定しない。
 
+## AGENTS.mdの整備
+
+新規プロジェクト作成時と、AGENTS・開発方針の整備を明示されたときだけ行う。通常の実装・調査・レビューでは読むだけ。文書整備だけでAGENTSが対象外なら、対象ファイルだけを編集し、`init --apply` は使わない。
+共通案は `scripts/repository.py` の `AGENTS_GUIDE`（既存本文があれば `init` の `agents_review`）。AGENTSだけの依頼で文書一式を初期化しない。
+適用される親・対象の規則と意味で照合し、同義の項目は省く。矛盾は既存ルールを維持して相談し、不足分だけ既存の節に短く補う。
+詳細は利用可能なSkillの参照先に任せ、未導入でも守れる要点を残す。参照だけでこの整備を再実行しない。
+
 ## 修正・改善は編集前に確認する
 
 どこをどう変えるか（Before → After）、意図、影響範囲を会話で示し、原則として返答を待つ。
@@ -44,7 +51,7 @@ GitHubの階層・Projects固有の機能をGitLabにも存在すると仮定し
 ## 実装と検証
 
 人やAIが機能名から入口・判断・影響先・テストを追え、少ない前提で変更と検証を対象機能に絞れる設計を選ぶ。
-方針設定時は [policy.md](references/policy.md) に沿ってAGENTSに設計原則と確認方法を残す。実装・レビューではその原則を読み、簡素化では振る舞いを保つ。
+AGENTS整備時は [policy.md](references/policy.md) に沿ってAGENTSに設計原則と確認方法を残す。実装・レビューではその原則を読み、簡素化では振る舞いを保つ。
 代表操作を後任が会話履歴なしで再現し、失敗箇所を特定して再試行できるようにする。
 実装はEngineering Stack のECC専門手順、受入確認は `product-qa` を使い、[検証と引き継ぎ](references/workflow.md#検証と引き継ぎ)に沿って再現方法と今回の結果を分ける。文書整備だけなら手順に絞る。
 

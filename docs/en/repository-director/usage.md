@@ -159,6 +159,9 @@ repository-director check --project /absolute/path/app
 repository-director check --project /absolute/path/app --base main
 ```
 
+New projects and explicit guidance requests get brief rules for change approval, focused testing and optional Skill references. Ordinary development only reads `AGENTS.md`.
+`init --apply` writes defaults only to a missing or blank `AGENTS.md`. Otherwise it returns the proposed text in `agents_review` and preserves the file. When asked to update it, the agent skips equivalent rules, discusses conflicts and adds only missing guidance.
+
 Init places the three drafts and README/AGENTS navigation; it does not create a separate index by default.
 Existing indexes are reused. It does not use AI to investigate or finalize specifications. The Skill performs that substantive work.
 Existing text/rules are preserved and repeated initialization does not duplicate sections.

@@ -97,22 +97,42 @@ class ProjectTests(unittest.TestCase):
                 if mode == 'existing':
                     (root / 'app.py').write_text('def price(): return 1\n')
                 guide = root / 'AGENTS.md'
-                guide.write_text('# Team rules\n')
                 repository.initialize(root, mode, 'dialogue', True, 'codex')
-                text = guide.read_text()
-                self.assertTrue(text.startswith('# Team rules'))
-                self.assertEqual(text.count('## 設計と実装の原則'), 1)
+                text = guide.read_text(encoding="utf-8")
+                self.assertEqual(text.count('原則合意を待つ'), 1)
+                for item in ('確認不要', '検証・実験', 'repository-director', 'references/policy.md', 'references/workflow.md', '未導入'):
+                    self.assertIn(item, text)
                 self.assertIn('副作用', text)
                 self.assertIn('設計原則の理由', (root / 'docs/architecture.md').read_text())
-                self.assertIn('初めて読む人', text)
-                self.assertIn('AIエージェント', text)
                 self.assertIn('変更箇所・影響先・対象テスト', text)
-                self.assertIn('並行して変更', text)
-                edited = text.replace('## 設計と実装の原則', '## 設計と実装の原則\n\n料金計算は通信に依存しない。')
+                edited = text.replace('開発ガイド', '開発ガイド\n\n料金計算は通信に依存しない。')
                 self.assertNotEqual(text, edited)
                 guide.write_text(edited)
                 repository.initialize(root, mode, 'dialogue', True, 'codex')
                 self.assertEqual(guide.read_text(), edited)
+
+    def test_existing_rules_are_reviewed_without_appending_defaults(self):
+        guide = self.root / 'AGENTS.md'
+        original = '修正時は合意を待たず着手する。\r\n機能単位で検証する。'.encode()
+        guide.write_bytes(original)
+        for apply in (False, True):
+            result = repository.initialize(self.root, 'existing', 'dialogue', apply, 'claude')
+            self.assertNotIn('AGENTS.md', result['changes'])
+            self.assertIn('原則合意を待つ', result['agents_review'])
+            self.assertEqual(guide.read_bytes(), original)
+
+    def test_agents_cannot_be_overwritten_through_index(self):
+        before = self.files()
+        with self.assertRaisesRegex(ValueError, 'document index'):
+            repository.initialize(self.root, 'existing', 'dialogue', True, 'codex', index_path='AGENTS.md')
+        self.assertEqual(self.files(), before)
+
+    def test_empty_guide_gets_defaults(self):
+        guide = self.root / 'AGENTS.md'
+        guide.write_bytes(b'  \n')
+        result = repository.initialize(self.root, 'existing', 'dialogue', True, 'codex')
+        self.assertIsNone(result['agents_review'])
+        self.assertIn('references/workflow.md', guide.read_text(encoding="utf-8"))
 
     def test_compact_drafts_keep_status_out_of_visible_document_text(self):
         repository.initialize(self.root,'auto','dialogue',True,'codex')
